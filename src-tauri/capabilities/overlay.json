@@ -1,0 +1,27 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "overlay-capability",
+  "description": "Minimal permissions for the RYA floating overlay window; no shortcut mutation, keychain, or session mutation commands.",
+  "windows": [
+    "overlay"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "allow-get-overlay-state",
+    "allow-set-overlay-visible",
+    "allow-toggle-overlay-visible",
+    "allow-set-overlay-click-through",
+    "allow-toggle-overlay-click-through",
+    "allow-set-overlay-content-protected",
+    "allow-toggle-overlay-content-protected",
+    "allow-get-shortcut-bindings",
+    "allow-get-system-audio-spike-status",
+    "allow-get-session-status",
+    "allow-get-session-transcript",
+    "allow-get-answer-state",
+    "allow-start-answer",
+    "allow-cancel-answer"
+  ]
+}

@@ -1,0 +1,576 @@
+{
+  "app": {
+    "title": "RYA Interview Assistant",
+    "subtitle": "Dual-stream live transcription, stealth overlay, global shortcuts, and macOS diagnostics.",
+    "phaseBadge": "Phase 0–3"
+  },
+  "language": {
+    "label": "UI Language",
+    "id": "ID",
+    "en": "EN"
+  },
+  "tabs": {
+    "profile": "Profile",
+    "settings": "Settings",
+    "session": "Interview Session",
+    "overlay": "Overlay & Shortcuts",
+    "spikes": "Spike Diagnostics"
+  },
+  "profile": {
+    "retry": "Retry",
+    "loading": "Loading profile…",
+    "import": "Import resume",
+    "resume": "Resume text",
+    "resumeHint": "Paste your resume or import a PDF, DOCX, or TXT file to review.",
+    "jd": "Job description",
+    "jdHint": "Paste the description of the role you are applying for.",
+    "characters": "{{used}} of {{limit}} characters",
+    "save": "Save profile",
+    "unsaved": "Unsaved changes",
+    "saved": "Profile saved on this device",
+    "low_text_density": "Little text was extracted. Check for sections you may need to paste manually.",
+    "truncated": "The resume exceeds the character limit and was shortened. Review the ending before saving."
+  },
+  "overlay": {
+    "brand": "RYA",
+    "stealthProtected": "Stealth · Protected",
+    "stealthVisible": "Visible on Screen Share!",
+    "stealthUnverified": "Stealth · Unverified",
+    "clickThroughActive": "Click-Through",
+    "clickThroughHint": "Press {{shortcut}} to interact",
+    "clickThroughNoShortcut": "Shortcut inactive — turn off from main window",
+    "hideTooltip": "Hide overlay",
+    "toggleStealthTooltip": "Toggle screen-share hiding",
+    "toggleClickThroughTooltip": "Enable click-through mode",
+    "readyTitle": "Ready to Listen",
+    "readySubtitle": "Start a session from the main window to stream interviewer questions and your replies here.",
+    "lastShortcutLabel": "Last shortcut",
+    "audioActive": "System audio active",
+    "audioIdle": "System audio idle",
+    "micShort": "You",
+    "sysShort": "Interviewer",
+    "liveListening": "Listening to conversation...",
+    "liveTranscriptEmpty": "Start an interview session from the main window to view live transcripts here.",
+    "interimBadge": "live",
+    "footerHide": "Hide",
+    "footerGhost": "Click-Through",
+    "footerStealth": "Stealth",
+    "footerAnswer": "Answer"
+  },
+  "session": {
+    "keychainTitle": "ElevenLabs API Key (Keychain)",
+    "keychainDescription": "Stored securely in macOS Keychain (raw secret never crosses to webview). Falls back to ELEVENLABS_API_KEY env var.",
+    "keychainPlaceholder": "Enter ElevenLabs API key (xi-api-key)",
+    "saveKey": "Save to Keychain",
+    "deleteKey": "Delete Key",
+    "keyConfiguredKeychain": "Saved in Keychain",
+    "keyConfiguredEnv": "Active from ELEVENLABS_API_KEY",
+    "keyMissing": "Not configured",
+    "liveTitle": "Dual-Stream Live Transcription (Phase 2)",
+    "liveDescription": "Captures your microphone and interviewer system audio as separate streams (16 kHz mono) to ElevenLabs Realtime STT.",
+    "titleLabel": "Session Title",
+    "titlePlaceholder": "Example: Backend Rust Interview",
+    "sttLanguageLabel": "Transcript Language",
+    "sttLanguages": {
+      "auto": "Auto-detect",
+      "id": "Indonesian",
+      "en": "English"
+    },
+    "startSession": "Start Live Session",
+    "stopSession": "Stop Session",
+    "micChannel": "You (Microphone)",
+    "systemChannel": "Interviewer (System Audio)",
+    "liveInOverlay": "The live transcript and answers appear in the overlay. Once the session ends, you can read them here.",
+    "savedTranscriptTitle": "Saved Transcript",
+    "liveTranscriptTitle": "Live Transcript",
+    "noTurnsYet": "No transcribed turns in this session yet.",
+    "historyTitle": "Saved Session History (SQLite)",
+    "historyEmpty": "No saved sessions yet.",
+    "turnsCount": "{{count}} turns",
+    "deleteSession": "Delete",
+    "phase": {
+      "Idle": "Idle",
+      "Starting": "Starting...",
+      "Active": "Active",
+      "Stopping": "Stopping..."
+    },
+    "conn": {
+      "Connecting": "Connecting",
+      "Connected": "Connected",
+      "Reconnecting": "Reconnecting",
+      "Error": "Error",
+      "Stopped": "Stopped"
+    }
+  },
+  "controls": {
+    "title": "Overlay Controls (Phase 1)",
+    "description": "Control overlay visibility, click-through mode, screen-share protection, and position.",
+    "visible": "Show Overlay",
+    "visibleHint": "Shows or hides the floating overlay window.",
+    "clickThrough": "Click-Through Mode",
+    "clickThroughHint": "Mouse clicks pass straight through the overlay to windows behind it.",
+    "contentProtected": "Hide from Screen Share",
+    "contentProtectedHint": "Applies NSWindowSharingNone so the overlay stays hidden during screen sharing.",
+    "position": "Overlay Logical Position",
+    "size": "Size",
+    "nudgeLabel": "Nudge Position",
+    "resetPosition": "Reset Top-Right",
+    "on": "On",
+    "off": "Off"
+  },
+  "shortcuts": {
+    "title": "Global Shortcuts (CommandOrControl)",
+    "description": "Hotkeys remain active even when Zoom, Meet, or your browser is focused.",
+    "actionColumn": "Action",
+    "shortcutColumn": "Key Combination",
+    "statusColumn": "Status",
+    "editColumn": "Edit",
+    "registered": "Registered",
+    "failed": "Failed",
+    "lastPressed": "Triggered",
+    "editButton": "Edit",
+    "saveButton": "Save",
+    "cancelButton": "Cancel",
+    "resetAll": "Reset Defaults",
+    "placeholder": "Example: CommandOrControl+1",
+    "actions": {
+      "ToggleOverlay": "Show / Hide Overlay",
+      "ToggleClickThrough": "Toggle Click-Through",
+      "ToggleContentProtection": "Toggle Screen-Share Hiding",
+      "TriggerAnswer": "Trigger AI Answer (Phase 4)",
+      "ResetOverlayPosition": "Reset Overlay Position",
+      "NudgeUp": "Nudge Overlay Up",
+      "NudgeDown": "Nudge Overlay Down",
+      "NudgeLeft": "Nudge Overlay Left",
+      "NudgeRight": "Nudge Overlay Right"
+    }
+  },
+  "spikes": {
+    "title": "Risk Spike Verification Lab (Phase 0)",
+    "description": "Verify macOS native capabilities directly before and during interview sessions.",
+    "spike1": {
+      "title": "Spike 1 · Transparent Overlay & Content Protection",
+      "subtitle": "Inspects overlay window state, WKWebView transparency, always-on-top, and NSWindowSharingNone directly from AppKit.",
+      "runCheck": "Probe Overlay Status",
+      "overlayExists": "Overlay Window",
+      "decorated": "Window Decorations",
+      "alwaysOnTop": "Always on Top",
+      "privateApi": "macOS Private API",
+      "contentProtected": "App Protection State",
+      "osContentProtected": "NSWindow SharingNone (OS)",
+      "osIgnoresMouse": "NSWindow IgnoresMouse (OS)",
+      "osTransparent": "NSWindow Transparent (OS)",
+      "unavailable": "Unavailable",
+      "yes": "Yes",
+      "no": "No",
+      "checklistTitle": "Manual Screen Share Verification Checklist:",
+      "checklist1": "Open QuickTime Player → File → New Screen Recording and verify RYA Overlay stays invisible while Stealth is on.",
+      "checklist2": "Also test in Zoom or Google Meet (Entire Screen and Window share), then toggle Stealth to verify visibility."
+    },
+    "spike2": {
+      "title": "Spike 2 · macOS System Audio Capture (ScreenCaptureKit)",
+      "subtitle": "Captures system audio directly in Rust via screencapturekit with ASBD format validation and 16 kHz mono resampling.",
+      "checkPermission": "Check Permission (Silent)",
+      "requestPermission": "Request Screen Recording Permission",
+      "startCapture": "Start System Audio Capture",
+      "stopCapture": "Stop System Audio Capture",
+      "permissionGranted": "Permission Granted",
+      "permissionMissing": "Permission Needed",
+      "capturing": "Capturing Audio",
+      "idle": "Stopped",
+      "buffers": "Buffers Received",
+      "samples": "PCM Samples",
+      "levelDb": "Peak / RMS Level",
+      "format": "Stream Format",
+      "formatValue": "{{rate}} Hz · {{channels}} ch"
+    },
+    "spike3": {
+      "title": "Spike 3 · Typed IPC Bridge (tauri-specta)",
+      "subtitle": "TypeScript bindings in src/bindings.ts are generated directly from Rust commands and events (verified without @ts-nocheck).",
+      "status": "Active · Commands, Events, and Mocks verified via cargo test, tsc, & Vitest."
+    }
+  },
+  "answer": {
+    "title": "Answer",
+    "answer": "Answer",
+    "answerNew": "Answer latest",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "retryHint": "Regenerate the answer to the same question",
+    "starting": "Starting…",
+    "progress": "Generating answer",
+    "waitingFirstToken": "Waiting for the first words…",
+    "idleHint": "Press {{shortcut}} to answer the interviewer's latest question.",
+    "cancelledNote": "Cancelled. The partial answer above is kept.",
+    "failedTitle": "Answer failed",
+    "commandFailed": "Could not start the answer",
+    "unknownError": "Unknown error",
+    "phase": {
+      "Idle": "Ready",
+      "Streaming": "Writing",
+      "Complete": "Done",
+      "Cancelled": "Cancelled",
+      "Failed": "Failed"
+    }
+  },
+  "answerHistory": {
+    "title": "Answers in this session",
+    "selectSession": "Select a session to see its saved answers.",
+    "loading": "Loading answers…",
+    "loadFailed": "Could not load answers: {{message}}",
+    "retry": "Retry",
+    "empty": "No saved answers in this session yet.",
+    "question": "Question",
+    "answer": "Answer",
+    "firstToken": "First token {{seconds}} s",
+    "firstTokenUnknown": "First token time unknown"
+  },
+  "settings": {
+    "title": "Answer Settings",
+    "description": "Choose which AI writes your answers, in which language, and how long. Keys and accounts are stored outside the app database.",
+    "loading": "Loading settings…",
+    "loadFailed": "Could not load settings: {{message}}",
+    "retry": "Retry",
+    "provider": "Provider",
+    "providers": {
+      "OpenAi": "OpenAI-compatible",
+      "Anthropic": "Anthropic (Claude)",
+      "Gemini": "Google Gemini",
+      "Codex": "ChatGPT / Codex",
+      "Antigravity": "Google Antigravity",
+      "ClaudeCode": "Claude Code"
+    },
+    "cliNames": {
+      "Codex": "Codex",
+      "Antigravity": "Antigravity",
+      "ClaudeCode": "Claude Code"
+    },
+    "model": "Model",
+    "modelPlaceholder": "Leave empty for the provider default",
+    "models": {
+      "load": "Load model list",
+      "loading": "Loading…",
+      "pick": "Pick from {{count}} models",
+      "empty": "The provider returned no models."
+    },
+    "modelHint": "An empty model uses the provider's default.",
+    "baseUrl": "Base URL",
+    "baseUrlPlaceholder": "https://api.openai.com/v1",
+    "baseUrlHint": "Leave empty for OpenAI. Set it for Groq, OpenRouter, or any OpenAI-compatible endpoint.",
+    "baseUrlInvalid": "Enter a full http:// or https:// address.",
+    "language": "Answer language",
+    "languages": {
+      "Auto": "Match the question",
+      "Id": "Indonesian",
+      "En": "English"
+    },
+    "length": "Answer length",
+    "lengths": {
+      "Short": "Short",
+      "Standard": "Standard",
+      "Detailed": "Detailed"
+    },
+    "save": "Save settings",
+    "saving": "Saving…",
+    "unsaved": "Unsaved changes",
+    "saved": "Settings saved",
+    "saveFailed": "Could not save settings: {{message}}",
+    "key": {
+      "title": "{{provider}} API key",
+      "hint": {
+        "OpenAi": "Stored in the macOS Keychain. Also used for any OpenAI-compatible base URL above.",
+        "Anthropic": "Stored in the macOS Keychain. The key never reaches the interface after saving.",
+        "Gemini": "Stored in the macOS Keychain. The key never reaches the interface after saving."
+      },
+      "inputLabel": "{{provider}} API key",
+      "placeholder": "Paste API key",
+      "checking": "Checking…",
+      "keychain": "Saved in Keychain",
+      "env": "Active from environment variable",
+      "missing": "Not configured",
+      "save": "Save to Keychain",
+      "delete": "Delete key"
+    },
+    "account": {
+      "title": "{{provider}} account",
+      "managedByCli": "Sign-in is managed by the {{provider}} command-line tool, not by this app.",
+      "checking": "Checking…",
+      "unavailable": "Not available",
+      "signedIn": "Signed in",
+      "signedOut": "Not signed in",
+      "login": "Sign in",
+      "loggingIn": "Waiting for sign-in…",
+      "logout": "Sign out",
+      "logoutConfirmTitle": "Sign out of {{provider}}?",
+      "logoutConfirmBody": "This account is shared with the {{provider}} command-line tool and other apps on this computer. Signing out here signs them out too.",
+      "logoutKeep": "Stay signed in",
+      "logoutConfirm": "Sign out everywhere",
+      "note": {
+        "Codex": "Answers appear all at once, after a few seconds.",
+        "ClaudeCode": "Answers appear as they are written and count against your Claude plan's usage."
+      }
+    },
+    "stt": {
+      "title": "Speech recognition",
+      "description": "Choose which engine turns the interview audio into the live transcript.",
+      "engines": {
+        "ElevenLabs": {
+          "name": "ElevenLabs Scribe",
+          "hint": "Cloud transcription. Needs an ElevenLabs API key. Detects the language automatically."
+        },
+        "AppleSpeech": {
+          "name": "Apple Speech",
+          "hint": "Built into macOS. No API key. Runs on this Mac when the language supports it."
+        }
+      },
+      "apple": {
+        "checking": "Checking Apple Speech…",
+        "permission": "Permission",
+        "language": "Language",
+        "privacy": "Processing",
+        "ready": "ready",
+        "unavailable": "not available right now",
+        "onDevice": "On this Mac, audio is not sent to Apple",
+        "online": "Uses Apple servers for this language",
+        "allow": "Allow speech recognition",
+        "deniedHint": "Speech recognition is blocked. Enable RYA in System Settings > Privacy & Security > Speech Recognition, then reopen this tab.",
+        "authorization": {
+          "NotDetermined": "Not asked yet",
+          "Denied": "Denied",
+          "Restricted": "Restricted by this Mac",
+          "Authorized": "Allowed"
+        },
+        "languageNote": "Apple Speech cannot detect the language. It uses the language chosen when a session starts, or the system language when set to Auto.",
+        "dictationNote": "Apple Speech also needs Dictation turned on in System Settings > Keyboard > Dictation."
+      }
+    }
+  },
+  "errors": {
+    "generic": "Error: {{message}}"
+  },
+  "workspace": {
+    "navigation": "Workspace navigation",
+    "navSetup": "Session setup",
+    "steps": "Setup steps",
+    "configuration": "Configuration",
+    "context": "Context & AI",
+    "configurationTitle": "Set up your session",
+    "configurationDescription": "Choose a mode, conversation languages, and answer style.",
+    "contextTitle": "Context & AI",
+    "contextDescription": "Add reference material and choose when the assistant responds.",
+    "translationDescription": "The other person's speech is translated into your language.",
+    "mode": "Assistant mode",
+    "company": "Company name",
+    "companyPlaceholder": "For example, Gojek or Traveloka",
+    "role": "Target role",
+    "rolePlaceholder": "For example, Senior Frontend Engineer",
+    "interviewerLanguage": "Other person's language",
+    "yourLanguage": "Your language and AI output",
+    "length": "Answer detail",
+    "format": "Answer format",
+    "research": "Company research",
+    "researchDescription": "Find company information and recent developments from web sources.",
+    "researchNeedsCompany": "Enter a company name to start.",
+    "researchUsesKey": "Uses the OpenAI API key from Settings.",
+    "researchStart": "Start research",
+    "researchAgain": "Run research again",
+    "researching": "Searching…",
+    "researchResult": "Summary and sources",
+    "files": "Context files",
+    "localStorage": "Stored on this device",
+    "savedContext": "Saved text",
+    "removeFile": "Remove {{file}}",
+    "invalidText": "Choose a UTF-8 .txt file containing text.",
+    "textTooLong": "This file exceeds the {{limit}}-character limit.",
+    "emptyResume": "No readable text was found in the resume file.",
+    "savingContext": "Processing file…",
+    "contextSize": "Estimated context size",
+    "tokens_other": "{{count}} tokens",
+    "notes": "Custom instructions",
+    "notesPlaceholder": "For example, use a professional tone and emphasize cross-team work.",
+    "template": "Use a template",
+    "templateText": "Use a professional, conversational tone. Lead with the main point, then give one relevant example from the context. Acknowledge any missing details.",
+    "rules": "AI guidelines",
+    "rulesDescription": "The assistant uses files as reference material. Responses follow your chosen mode, language, detail, and format and should rely on available context.",
+    "autoAnswer": "Automatic replies",
+    "autoAnswerDescription": "Suggest a reply after the other person’s speech is transcribed.",
+    "autoTranslate": "Automatic translation",
+    "autoTranslateDescription": "Translate the other person’s speech into your chosen AI output language.",
+    "aiSettings": "AI settings",
+    "shortcuts": "Shortcuts & overlay",
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "continue": "Continue",
+    "liveStart": "Check audio & start",
+    "returnToLive": "Return to session",
+    "liveActive": "Session in progress",
+    "practice": "Practice session",
+    "practiceDescription": "Try three scenarios in {{mode}} mode and review your responses.",
+    "practiceProgress": "Scenario {{current}} of {{total}}",
+    "practiceResponse": "Practice response",
+    "practiceTranslation": "Your translation",
+    "practiceGuide": "Self-review guide",
+    "practiceCompleted": "Review your practice",
+    "practiceFinish": "Review responses",
+    "practiceAgain": "Practice again",
+    "tokens_one": "{{count}} token",
+    "audio": {
+      "title": "Check microphone & speaker",
+      "description": "Speak to check the microphone, then play a test tone on your speaker.",
+      "microphone": "Microphone",
+      "speaker": "Speaker / audio output",
+      "defaultDevice": "System default",
+      "connecting": "Connecting microphone…",
+      "unavailable": "Microphone unavailable",
+      "detected": "Sound detected",
+      "quiet": "Try speaking",
+      "testSpeaker": "Test speaker",
+      "playing": "Playing…",
+      "played": "Test tone played.",
+      "outputHint": "Your meeting uses the audio output selected in system settings.",
+      "missingKey": "Add an ElevenLabs API key in Settings to start a live session.",
+      "start": "Start session",
+      "starting": "Starting session…"
+    },
+    "modes": {
+      "Interview": {
+        "title": "Job interview",
+        "description": "Recruiter and hiring manager questions"
+      },
+      "Client": {
+        "title": "Client discussion",
+        "description": "Project scope and negotiation"
+      },
+      "Sales": {
+        "title": "Sales",
+        "description": "Pitch and respond to objections"
+      },
+      "Support": {
+        "title": "Customer support",
+        "description": "Handle complaints and find solutions"
+      },
+      "Presentation": {
+        "title": "Presentation",
+        "description": "Presentation delivery and Q&A"
+      },
+      "Conversation": {
+        "title": "Casual conversation",
+        "description": "Suggestions for everyday conversations"
+      },
+      "Translate": {
+        "title": "Translation only",
+        "description": "Translate the other person's speech"
+      }
+    },
+    "languages": {
+      "auto": "Auto-detect",
+      "id": "Bahasa Indonesia",
+      "en": "English"
+    },
+    "formats": {
+      "Sentences": "Full sentences",
+      "Bullets": "Bullet points"
+    },
+    "upload": {
+      "resume": "Resume / profile",
+      "vacancy": "Job description",
+      "bank": "Answer bank"
+    },
+    "practiceQuestions": {
+      "Interview": [
+        "Tell me about your experience that is most relevant to this role.",
+        "Tell me about a project disrupted by a sudden change. How did you handle it?",
+        "Why are you interested in this team and role?"
+      ],
+      "Client": [
+        "What do you need to know to estimate the project schedule?",
+        "We want to add a feature without moving the deadline. How would you respond?",
+        "How should we agree on the acceptance criteria for this work?"
+      ],
+      "Sales": [
+        "What is the biggest problem this product can solve for my team?",
+        "Your competitor offers a lower price. Why should we choose you?",
+        "What's the next step if I want a small team to try the product?"
+      ],
+      "Support": [
+        "I followed the instructions, but the feature still fails. What should I do?",
+        "I've contacted support twice and haven't heard back. Can you help?",
+        "How can I track progress on this issue?"
+      ],
+      "Presentation": [
+        "Can you sum up the main point of this presentation in one sentence?",
+        "What is the biggest limitation of the data you presented?",
+        "What should we do after this presentation?"
+      ],
+      "Conversation": [
+        "What is something fun you did recently?",
+        "I tried a new hobby last weekend. What are you trying these days?",
+        "Do you have any recommendations for the weekend?"
+      ],
+      "Translate": [
+        "Can we postpone the meeting until everyone has finished reading the document?",
+        "We need to make sure this change takes effect next Monday.",
+        "If the budget changes, let's discuss priorities before making a decision."
+      ]
+    },
+    "practiceChecks": {
+      "Interview": [
+        "Answer the question directly.",
+        "Use a concrete example from your own experience.",
+        "Explain your role and its outcome clearly."
+      ],
+      "Client": [
+        "Confirm the client's goals and constraints.",
+        "Explain the options and their tradeoffs.",
+        "Propose a concrete next step."
+      ],
+      "Sales": [
+        "Tie the benefit to the prospect's need.",
+        "Address the objection with facts you can support.",
+        "Suggest a clear next step."
+      ],
+      "Support": [
+        "Acknowledge the customer's issue.",
+        "Offer a practical troubleshooting step.",
+        "Explain when and how the case would be escalated."
+      ],
+      "Presentation": [
+        "Lead with the main point.",
+        "Distinguish facts, limitations, and conclusions.",
+        "Finish with a clear action."
+      ],
+      "Conversation": [
+        "Match the topic and tone of the conversation.",
+        "Add a brief, relevant detail.",
+        "Ask a follow-up when it fits."
+      ],
+      "Translate": [
+        "Preserve the speaker's meaning and tone.",
+        "Check times, numbers, and conditions.",
+        "Use natural phrasing in the target language."
+      ]
+    }
+  },
+  "permissions": {
+    "title": "macOS permissions needed",
+    "intro": "RYA cannot hear the conversation until the permissions below are turned on.",
+    "screenRecording": "Screen & system audio recording",
+    "screenRecordingWhy": "Used to hear the interviewer's voice from the meeting.",
+    "microphone": "Microphone",
+    "microphoneWhy": "Used to hear your voice.",
+    "speechRecognition": "Speech recognition",
+    "speechRecognitionWhy": "Used by the Apple Speech engine.",
+    "state": {
+      "Granted": "On",
+      "Denied": "Not allowed",
+      "NotDetermined": "Not asked yet",
+      "Restricted": "Blocked by the system"
+    },
+    "openSettings": "Open System Settings",
+    "restartHint": "After turning on Screen Recording, quit and reopen RYA. macOS only applies this permission to a freshly launched app.",
+    "restartReady": "The permission is on. Restart RYA so Screen Recording takes effect.",
+    "restart": "Restart RYA",
+    "checking": "Checking permissions…"
+  }
+}

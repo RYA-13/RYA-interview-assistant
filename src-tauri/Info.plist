@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSScreenCaptureUsageDescription</key>
+    <string>RYA Interview Assistant captures system audio from meeting apps to transcribe interviewer questions in real time.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>RYA Interview Assistant captures your microphone audio to label your spoken turns in the live transcript.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>RYA Interview Assistant can use Apple Speech to transcribe the interview on this Mac.</string>
+</dict>
+</plist>

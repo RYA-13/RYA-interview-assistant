@@ -8,6 +8,7 @@ dist/
 target/
 src-tauri/target/
 src-tauri/gen/schemas/
+src-tauri/permissions/
 
 # OS / editor
 .DS_Store
