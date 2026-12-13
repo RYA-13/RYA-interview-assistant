@@ -441,7 +441,9 @@
       "NotDetermined": "Not asked yet",
       "Restricted": "Blocked by the system"
     },
+    "request": "Request access",
     "openSettings": "Open System Settings",
+    "screenRecordingAdd": "If RYA is missing from the list, click + in System Settings and select RYA Interview Assistant.app.",
     "restartHint": "After turning on Screen Recording, quit and reopen RYA. macOS only applies this permission to a freshly launched app.",
     "restartReady": "The permission is on. Restart RYA so Screen Recording takes effect.",
     "restart": "Restart RYA",

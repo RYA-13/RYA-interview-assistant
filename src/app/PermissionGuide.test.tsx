@@ -87,4 +87,21 @@ describe("PermissionGuide", () => {
     expect(guide).toHaveTextContent("Blocked by the system");
     expect(screen.queryByRole("button", { name: "Open System Settings" })).not.toBeInTheDocument();
   });
+
+  it("requests screen recording permission before a live session can start", async () => {
+    let status: PermissionStatus = { ...ALL_GRANTED, screen_recording: "Denied" };
+    const request = vi.fn(() => {
+      status = ALL_GRANTED;
+      return { supported: true, granted: true, display_count: 1, target_sample_rate_hz: 16000,
+        target_channels: 1, backend: "ScreenCaptureKit", detail: "" };
+    });
+    mockCommands({ getPermissionStatus: () => status, requestSystemAudioPermission: request });
+    const user = userEvent.setup();
+    render(<PermissionGuide />);
+
+    await user.click(await screen.findByRole("button", { name: "Request access: Screen & system audio recording" }));
+
+    expect(request).toHaveBeenCalledOnce();
+    expect(await screen.findByRole("button", { name: "Restart RYA" })).toBeInTheDocument();
+  });
 });

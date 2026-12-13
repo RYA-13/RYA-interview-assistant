@@ -4,6 +4,7 @@ import { RotateCcw, ShieldAlert } from "lucide-react";
 
 import { commands, type PermissionState, type PermissionStatus, type PrivacyPane } from "../bindings";
 import { formatIpcError } from "../utils/error";
+import { PermissionRequestButton } from "./PermissionRequestButton";
 
 const POLL_MS = 2000;
 
@@ -30,6 +31,7 @@ export function PermissionGuide({ onGranted }: { onGranted?: () => void }) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<PermissionStatus | null>(null);
   const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
   const screenWasMissing = useRef(false);
   const wasMissing = useRef(false);
   const granted = useRef(onGranted);
@@ -63,7 +65,7 @@ export function PermissionGuide({ onGranted }: { onGranted?: () => void }) {
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, []);
+  }, [revision]);
 
   if (!status) return null;
   const missing = missingPermissions(status);
@@ -99,6 +101,9 @@ export function PermissionGuide({ onGranted }: { onGranted?: () => void }) {
             <span className="text-xs text-warn" role="status">{t(`permissions.state.${row.state}`)}</span>
             <p className="hint">{row.why}</p>
           </div>
+          <PermissionRequestButton pane={row.pane} state={row.state} label={row.label}
+            onRequested={() => { setError(""); setRevision((value) => value + 1); }}
+            onError={(err) => setError(formatIpcError(err))} />
           {row.state !== "Restricted" && (
             <button type="button" className="btn" onClick={() => void run(() => commands.openPrivacySettings(row.pane))}>
               {t("permissions.openSettings")}
@@ -106,7 +111,9 @@ export function PermissionGuide({ onGranted }: { onGranted?: () => void }) {
           )}
         </div>
       ))}
-      {status.screen_recording === "Denied" && <p className="hint mt-3">{t("permissions.restartHint")}</p>}
+      {status.screen_recording === "Denied" && (
+        <p className="hint mt-3">{t("permissions.screenRecordingAdd")} {t("permissions.restartHint")}</p>
+      )}
       {restartReady && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <p className="min-w-48 flex-1 text-muted">{t("permissions.restartReady")}</p>

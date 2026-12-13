@@ -42,7 +42,9 @@ Build bawaan hanya memakai tanda tangan *ad-hoc* yang berubah di setiap build, s
 
 ### Izin macOS
 
-RYA memeriksa izin sebelum sesi dimulai dan menjelaskannya di halaman **Sesi** dan dialog **Cek audio** (tombol langsung ke panel Pengaturan Sistem yang tepat).
+Untuk menguji izin macOS, buka **RYA Interview Assistant.app** dari Finder. Saat menjalankan `pnpm tauri:dev` dari terminal, macOS bisa mencatat permintaan izin atas nama aplikasi terminal.
+
+Gunakan **Minta izin** di **Pengaturan → Izin macOS** untuk menampilkan permintaan dari macOS. Jika RYA belum terdaftar di panel **Perekaman Layar & Audio Sistem**, klik **+** di panel itu dan pilih **RYA Interview Assistant.app**. Untuk **Pengenalan Ucapan**, macOS menambahkan RYA setelah aplikasi meminta izin.
 
 | Izin | Dipakai untuk | Catatan |
 |---|---|---|

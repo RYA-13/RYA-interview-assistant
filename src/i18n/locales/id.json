@@ -441,7 +441,9 @@
       "NotDetermined": "Belum ditanya",
       "Restricted": "Diblokir oleh sistem"
     },
+    "request": "Minta izin",
     "openSettings": "Buka Pengaturan Sistem",
+    "screenRecordingAdd": "Jika RYA belum terdaftar, klik + di Pengaturan Sistem dan pilih RYA Interview Assistant.app.",
     "restartHint": "Setelah mengaktifkan Perekaman Layar, tutup lalu buka kembali RYA. macOS hanya menerapkan izin ini pada aplikasi yang baru dibuka.",
     "restartReady": "Izin sudah aktif. Mulai ulang RYA agar izin Perekaman Layar berlaku.",
     "restart": "Mulai ulang RYA",

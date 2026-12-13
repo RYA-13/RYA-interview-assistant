@@ -8,6 +8,7 @@ import {
   type CandidateProfile_Serialize,
   type OverlayDiagnosticReport_Serialize,
   type OverlayState,
+  type PermissionStatus,
   type SavedAnswer_Serialize as SavedAnswer,
   type SecretKeyStatus,
   type SessionStatus_Serialize,
@@ -129,6 +130,35 @@ describe("MainApp", () => {
   beforeEach(async () => {
     window.localStorage.clear();
     await setAppLanguage("id");
+  });
+
+  it("requests speech recognition from macOS permissions and updates the Apple Speech card", async () => {
+    let status: PermissionStatus = {
+      screen_recording: "Granted", microphone: "Granted", speech_recognition: "NotDetermined", speech_required: true,
+    };
+    const request = vi.fn(() => {
+      status = { ...status, speech_recognition: "Granted" };
+      return "Authorized" as const;
+    });
+    mockCommands({
+      getPermissionStatus: () => status,
+      getSttSettings: () => ({ engine: "AppleSpeech" }),
+      getAppleSpeechStatus: () => ({
+        authorization: status.speech_recognition === "Granted" ? "Authorized" : "NotDetermined",
+        available: true, on_device: true, locale: "en_US",
+      }),
+      requestAppleSpeechPermission: request,
+    });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await nav(user, "Pengaturan");
+    const card = await screen.findByTestId("speech-engine-card");
+    expect(await within(card).findByRole("button", { name: "Izinkan pengenalan suara" })).toBeInTheDocument();
+
+    await user.click(await screen.findByRole("button", { name: "Minta izin: Pengenalan ucapan" }));
+
+    expect(request).toHaveBeenCalledOnce();
+    await waitFor(() => expect(within(card).queryByRole("button", { name: "Izinkan pengenalan suara" })).not.toBeInTheDocument());
   });
 
   it("prepares, checks audio, starts one session, shows only its status, and ends it after confirming", async () => {
