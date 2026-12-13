@@ -16,12 +16,13 @@ export interface AnswerStream {
 }
 
 /**
- * Streams the current answer from the backend.
+ * Streams the current answer from the backend. `onAnswer` sees every accepted snapshot and must be
+ * stable across renders.
  *
  * Every snapshot, whether from the initial read, a command result or an event,
  * goes through one tracker so a slow response cannot overwrite newer tokens.
  */
-export function useAnswerStream(): AnswerStream {
+export function useAnswerStream(onAnswer: (answer: AnswerState) => void): AnswerStream {
   const [state, setState] = useState<AnswerState | null>(null);
   const [pending, setPending] = useState<PendingAnswerAction>(null);
   const [commandError, setCommandError] = useState<string | null>(null);
@@ -35,7 +36,8 @@ export function useAnswerStream(): AnswerStream {
     if (!accepted) return;
     setState(accepted);
     setCommandError(null);
-  }, []);
+    onAnswer(accepted);
+  }, [onAnswer]);
 
   useEffect(() => {
     mountedRef.current = true;

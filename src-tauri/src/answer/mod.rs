@@ -377,9 +377,10 @@ fn prepare(
             turns.retain(|entry| entry.seq <= turn.seq);
         }
         let context = app.state::<SessionManager>().context(&session_id);
+        let auto_answer = app.state::<SessionManager>().snapshot().auto_answer;
         let (answer, translate) = context.as_ref().map_or((true, false), |ctx| {
             let answer = ctx.setup.mode != SessionMode::Translate
-                && (turn.is_none() || ctx.setup.auto_answer);
+                && (turn.is_none() || auto_answer);
             let translate = ctx.setup.mode == SessionMode::Translate
                 || (turn.is_some() && ctx.setup.auto_translate);
             (answer, translate)
@@ -536,13 +537,32 @@ pub async fn run_automatic(
     app: AppHandle,
     mut pending: tokio::sync::mpsc::Receiver<TranscriptTurn>,
 ) {
-    while let Some(turn) = pending.recv().await {
+    while let Some(first) = pending.recv().await {
         while app.state::<AnswerManager>().snapshot().phase == AnswerPhase::Streaming {
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
-        if app.state::<SessionManager>().snapshot().phase != SessionPhase::Active {
+        let session = app.state::<SessionManager>();
+        let status = session.snapshot();
+        if status.phase != SessionPhase::Active {
             continue;
         }
+        let translating = session
+            .context(&first.session_id)
+            .is_some_and(|context| context.setup.auto_translate);
+        // Translation needs every utterance. A reply only needs the newest question, so what
+        // piled up while the previous one was being written is skipped.
+        let turn = if translating {
+            first
+        } else {
+            let mut waiting = vec![first];
+            while let Ok(next) = pending.try_recv() {
+                waiting.push(next);
+            }
+            match latest_question(waiting) {
+                Some(turn) if status.auto_answer => turn,
+                _ => continue,
+            }
+        };
         if let Err(error) = start_answer_for_turn(&app, false, Some(&turn)) {
             let manager = app.state::<AnswerManager>();
             let state = {
@@ -565,6 +585,26 @@ pub async fn run_automatic(
             emit(&app, &state);
         }
     }
+}
+
+/// Words that on their own are an acknowledgement, not something to reply to.
+const FILLERS: [&str; 22] = [
+    "okay", "ok", "right", "mm-hm", "mhm", "mm", "uh", "um", "hmm", "yeah", "yes", "great", "good",
+    "nice", "cool", "sure", "alright", "thanks", "oke", "baik", "sip", "iya",
+];
+
+fn is_filler(text: &str) -> bool {
+    text.split_whitespace()
+        .map(|word| {
+            word.trim_matches(|c: char| !c.is_alphanumeric())
+                .to_lowercase()
+        })
+        .filter(|word| !word.is_empty())
+        .all(|word| FILLERS.contains(&word.as_str()))
+}
+
+fn latest_question(turns: Vec<TranscriptTurn>) -> Option<TranscriptTurn> {
+    turns.into_iter().rev().find(|turn| !is_filler(&turn.text))
 }
 
 /// Shortcut entry point: errors have nowhere to go but the UI state, so they become `Failed`.
@@ -889,5 +929,25 @@ mod tests {
         ] {
             assert!(bad.sanitized().is_err());
         }
+    }
+
+    #[test]
+    fn only_the_newest_real_question_is_answered() {
+        let turn = |seq: u32, text: &str| TranscriptTurn {
+            id: seq.to_string(),
+            session_id: "s".into(),
+            seq,
+            speaker: SpeakerRole::Interviewer,
+            text: text.into(),
+            created_at_ms: 0.0,
+        };
+        let picked = latest_question(vec![
+            turn(1, "Why this role?"),
+            turn(2, "Can you give an example?"),
+            turn(3, "Okay, great. Thanks."),
+        ]);
+        assert_eq!(picked.unwrap().seq, 2);
+        assert!(latest_question(vec![turn(1, "Mm-hm."), turn(2, "Oke, sip.")]).is_none());
+        assert!(!is_filler("Thanks. Next question."));
     }
 }

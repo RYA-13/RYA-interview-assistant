@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RYA Interview Assistant - dua arah redesain</title>
+<style>
+/* ---------- halaman pembungkus ---------- */
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{background:#0b0b0c;color:#ececee;font:14px/1.55 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;padding:0 16px 64px}
+.page{max-width:1012px;margin:0 auto}
+.page>header{padding:24px 0 12px}
+.page h1{font-size:20px;line-height:28px;font-weight:600}
+.page header p{color:#b9b9c0;max-width:68ch;margin-top:6px}
+.bar{position:sticky;top:0;z-index:20;background:#0b0b0c;border-bottom:1px solid #2c2c31;padding:10px 0;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.seg{display:inline-flex;border:1px solid #6d6d76;border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;color:#d4d4da;font:inherit;font-size:13px;padding:6px 12px;min-height:32px;cursor:pointer}
+.seg button+button{border-left:1px solid #6d6d76}
+.seg button:hover{background:#232327;color:#fff}
+.seg button[aria-pressed="true"]{background:#ececee;color:#111113;font-weight:600}
+.bar .lbl{font-size:12px;color:#a3a3ac;margin-right:6px}
+.notes{margin:14px 0 0;border-top:1px solid #2c2c31}
+.notes div{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #2c2c31}
+.notes b{flex:0 0 128px;font-weight:600}
+.notes span{color:#c4c4cb}
+.intro{padding:22px 0 4px}
+.intro h2{font-size:18px;line-height:26px;font-weight:600}
+.intro p{color:#c4c4cb;max-width:70ch;margin-top:4px}
+.intro nav{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.intro a{color:#a9c4f5;font-size:13px}
+figure{margin-top:28px;scroll-margin-top:64px}
+figcaption{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:8px}
+figcaption h3{font-size:14px;font-weight:600}
+figcaption small{display:block;font-size:12px;color:#a3a3ac;font-weight:400}
+.fit{overflow-x:auto;overflow-y:hidden}
+.why{margin-top:6px;font-size:13px;color:#b9b9c0;max-width:72ch}
+
+/* ---------- token per arah ---------- */
+.naskah{--bg:#181512;--surface:#211d19;--raised:#2b2621;--hover:#342e28;--text:#f3ede3;--muted:#c9bfb1;--subtle:#aaa091;--accent:#9bbcf7;--ok:#9fd39a;--warn:#efc06a;--bad:#ff9f90;--line:#3b342c;--strong:#827769;--pri:#f0e6d4;--pri-h:#fff8ea;--on-pri:#1b1712;--ov:rgba(24,21,18,.96);--r-c:8px;--r-p:12px;--r-w:14px;
+  --serif:ui-serif,"New York","Iowan Old Style",Charter,Georgia,serif;--head:var(--serif)}
+.instrumen{--bg:#101214;--surface:#171a1d;--raised:#202428;--hover:#282d32;--text:#eceef0;--muted:#b8bfc6;--subtle:#959da6;--accent:#7cc7e8;--ok:#6fd39b;--warn:#f0bd5c;--bad:#ff9d94;--line:#2e343a;--strong:#69737e;--pri:#7cc7e8;--pri-h:#9bd6f0;--on-pri:#08202b;--ov:rgba(16,18,20,.96);--r-c:6px;--r-p:10px;--r-w:10px;--head:-apple-system,system-ui,sans-serif}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+/* ---------- primitif ---------- */
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.sub{color:var(--subtle)}.mut{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:0 12px;border-radius:var(--r-c);border:1px solid var(--strong);background:none;color:var(--text);font:500 13px/1 -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:background-color 120ms cubic-bezier(.2,0,0,1),border-color 120ms cubic-bezier(.2,0,0,1)}
+.btn:hover{background:var(--hover);border-color:var(--muted)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri);font-weight:600}
+.btn.pri:hover{background:var(--pri-h);border-color:var(--pri-h)}
+.btn.big{min-height:36px;padding:0 20px;font-size:14px}
+.btn:disabled,.btn:disabled:hover{background:var(--raised);border-color:var(--line);color:var(--subtle);cursor:not-allowed}
+.btn.quiet{border-color:transparent;color:var(--muted);padding:0 8px}
+.btn.quiet:hover{color:var(--text)}
+.btn.danger{color:var(--bad)}
+.btn kbd{font:12px ui-monospace,Menlo,monospace;opacity:.85}
+.link{background:none;border:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;padding:4px 0;min-height:24px}
+.link:hover{text-decoration-thickness:2px}
+.ic{width:28px;height:28px;display:inline-grid;place-items:center;border:1px solid transparent;border-radius:var(--r-c);background:none;color:var(--muted);cursor:pointer}
+.ic:hover{background:var(--hover);color:var(--text)}
+.win button:focus-visible,.hud button:focus-visible,.win .in:focus-visible,.bar button:focus-visible,.seg button:focus-visible,a:focus-visible{outline:2px solid var(--accent,#a9c4f5);outline-offset:2px}
+.seg button:focus-visible{outline-offset:-4px;outline-color:#3a6fe0}
+.sw{display:inline-flex;align-items:center;gap:8px;background:none;border:0;color:var(--muted);font:500 12px -apple-system,system-ui,sans-serif;cursor:pointer;min-height:28px;border-radius:var(--r-c);padding:0 4px}
+.sw i{width:30px;height:18px;border-radius:9px;background:var(--raised);border:1px solid var(--strong);position:relative;flex:none}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--muted)}
+.sw[aria-checked="true"] i{background:var(--accent);border-color:var(--accent)}
+.sw[aria-checked="true"] i::after{left:14px;background:var(--bg)}
+.sw:hover{color:var(--text)}
+.in{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:32px;padding:0 10px;background:var(--surface);border:1px solid var(--strong);border-radius:var(--r-c);color:var(--text);font:14px -apple-system,system-ui,sans-serif;text-align:left}
+input.in::placeholder{color:var(--subtle)}
+.in:hover{border-color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--strong);background:none;color:var(--muted);font:13px -apple-system,system-ui,sans-serif;cursor:pointer}
+.chip:hover{background:var(--hover);color:var(--text)}
+.chip[aria-checked="true"]{background:var(--pri);border-color:var(--pri);color:var(--on-pri);font-weight:600}
+.opts{display:inline-flex;border:1px solid var(--strong);border-radius:var(--r-c);overflow:hidden}
+.opts button{background:none;border:0;color:var(--muted);font:13px -apple-system,system-ui,sans-serif;min-height:30px;padding:0 12px;cursor:pointer}
+.opts button+button{border-left:1px solid var(--strong)}
+.opts button:hover{background:var(--hover);color:var(--text)}
+.opts button[aria-checked="true"]{background:var(--raised);color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--muted)}
+.meter{display:flex;gap:3px;align-items:flex-end;height:16px}
+.meter i{width:4px;background:var(--raised);border-radius:1px;height:6px}
+.meter i:nth-child(2n){height:11px}.meter i:nth-child(3n){height:16px}
+.meter i.on{background:var(--ok)}
+.live{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.caret{display:inline-block;width:8px;height:1.05em;vertical-align:-2px;background:var(--accent);margin-left:3px;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+
+/* ---------- jendela utama 980x820 ---------- */
+.win{width:980px;height:820px;background:var(--bg);color:var(--text);border:1px solid #45454b;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;position:relative;font:14px/20px -apple-system,system-ui,sans-serif;text-align:left}
+.lights{display:flex;gap:8px;flex:none}
+.lights i{width:12px;height:12px;border-radius:50%;background:#4a4a50}
+.win h4{font:600 20px/28px var(--head)}
+.win h5{font:600 13px/20px -apple-system,system-ui,sans-serif}
+.foot{flex:none;border-top:1px solid var(--line);height:64px;display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:0 24px;font-size:13px}
+.foot .left{margin-right:auto;color:var(--subtle)}
+.scroll{flex:1;min-height:0;overflow-y:auto}
+
+/* Naskah: tab di bilah judul, satu kolom baca */
+.n-top{height:52px;flex:none;display:flex;align-items:center;gap:24px;padding:0 20px;border-bottom:1px solid var(--line)}
+.n-top .brand{font:600 16px var(--serif);letter-spacing:.02em}
+.n-tabs{display:flex;gap:4px;margin:0 auto;height:100%;padding-right:104px}
+.n-tabs button{background:none;border:0;border-bottom:2px solid transparent;border-top:2px solid transparent;color:var(--muted);font:500 13px -apple-system,system-ui,sans-serif;padding:0 14px;cursor:pointer}
+.n-tabs button:hover{color:var(--text);border-bottom-color:var(--strong)}
+.n-tabs button[aria-current]{color:var(--text);border-bottom-color:var(--accent)}
+.n-col{width:660px;margin:0 auto}
+.n-home{padding-top:64px}
+.n-home h4{font:500 40px/48px var(--serif);letter-spacing:-.01em}
+.n-lede{font:18px/30px var(--serif);color:var(--muted);margin-top:14px;max-width:56ch}
+.n-lede b{color:var(--text);font-weight:600}
+.n-block{margin-top:32px;background:var(--surface);border-radius:var(--r-p);padding:20px 24px;display:flex;gap:16px;align-items:flex-start}
+.n-block>.i{width:22px;height:22px;margin-top:2px}
+.n-block .t{flex:1}
+.n-block h5{font:600 18px/26px var(--serif)}
+.n-block p{color:var(--muted);margin-top:2px}
+.n-soft{display:flex;align-items:center;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line)}
+.n-soft span{flex:1;color:var(--muted)}
+.n-soft b{color:var(--text);font-weight:600}
+.n-ready{margin-top:36px}
+.n-ready h5{color:var(--subtle);font-weight:500;margin-bottom:6px}
+.n-ready li{list-style:none;display:flex;gap:12px;align-items:center;padding:9px 0}
+.n-ready li b{width:150px;font-weight:500}
+.n-ready li span{color:var(--muted)}
+.n-sec{display:grid;grid-template-columns:150px 1fr;gap:24px;padding:14px 0;border-top:1px solid var(--line)}
+.n-sec>h5{font:600 17px/24px var(--serif)}
+.n-field{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row{display:flex;align-items:center;gap:10px;min-height:42px}
+.row+.row{border-top:1px solid var(--line)}
+.row>.k{width:132px;flex:none}
+.row>.v{flex:1;color:var(--muted);min-width:0}
+.hint{font-size:12px;line-height:16px;color:var(--subtle)}
+.scrim{position:absolute;inset:52px 0 0;background:rgba(8,7,6,.72);display:flex;align-items:flex-start;justify-content:center;padding-top:96px}
+.dlg{width:540px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-w);box-shadow:0 24px 64px rgba(0,0,0,.55);padding:24px}
+.dlg h4{font-size:22px}
+
+/* Instrumen: sidebar + baris status */
+.i-shell{display:flex;flex:1;min-height:0}
+.i-side{width:168px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:2px}
+.i-side .lights{padding:0 6px 20px}
+.i-side .brand{font-weight:600;padding:0 8px 12px}
+.i-side button{display:flex;gap:10px;align-items:center;width:100%;min-height:32px;padding:0 8px;background:none;border:0;border-radius:6px;color:var(--muted);font:500 13px -apple-system,system-ui,sans-serif;cursor:pointer}
+.i-side button:hover{background:var(--hover);color:var(--text)}
+.i-side button[aria-current]{background:var(--raised);color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
+.i-main{flex:1;display:flex;flex-direction:column;min-width:0}
+.i-body{width:720px;margin:0 auto;padding-top:32px}
+.i-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding-bottom:16px}
+.i-table{width:100%;border-collapse:collapse;border-top:1px solid var(--line);text-align:left}
+.i-table th,.i-table td{border-bottom:1px solid var(--line);height:44px;padding:0 8px;font-weight:400}
+.i-table th{width:170px;font-weight:500}
+.i-table th span{display:flex;gap:10px;align-items:center}
+.i-table td{color:var(--muted)}
+.i-table td:last-child{text-align:right;width:120px}
+.i-table tr.block{background:color-mix(in srgb,var(--warn) 12%,var(--surface))}
+.i-table tr.block td{color:var(--text)}
+
+/* ---------- overlay ---------- */
+.stage{width:480px;height:460px;padding:10px;background:#d9d9dc;position:relative;border-radius:4px}
+.stage::before{content:"";position:absolute;inset:36px 0 0 0;background:linear-gradient(90deg,#8d939c 0 49.5%,#d9d9dc 49.5% 50.5%,#b7aea4 50.5%)}
+.small .stage{width:360px;height:280px}
+.hud{position:relative;width:100%;height:100%;background:var(--ov);color:var(--text);border:1px solid var(--line);border-radius:var(--r-w);display:flex;flex-direction:column;overflow:hidden;font:14px/20px -apple-system,system-ui,sans-serif;text-align:left}
+.hud header{height:36px;flex:none;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;border-bottom:1px solid var(--line)}
+.hud header .state{font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hud header .sp{margin-left:auto}
+.hud .grip{color:var(--subtle);width:14px}
+.hud header .sw{font-size:12px}
+.q{flex:none;padding:8px 16px 0;font-size:13px;line-height:18px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.q b{font-weight:600;color:var(--subtle);margin-right:4px}
+.body{flex:1;min-height:0;position:relative;padding:8px 16px 0;overflow-y:auto}
+.more{position:absolute;right:10px;bottom:50px;font:500 12px -apple-system,system-ui,sans-serif;background:var(--raised);color:var(--text);border:1px solid var(--strong);border-radius:12px;padding:0 10px;min-height:24px;cursor:pointer}
+.more:hover{background:var(--hover)}
+.act{height:44px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;border-top:1px solid var(--line)}
+.act .st{font-size:12px;color:var(--subtle);white-space:nowrap}
+.act .sp{margin-left:auto}
+.act .btn{min-height:28px;padding:0 10px}
+.newq{flex:none;display:flex;align-items:center;gap:8px;padding:4px 8px 4px 16px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-top:1px solid var(--line);font-size:12px;line-height:16px}
+.newq span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-state="stream"] .s-done,[data-state="stream"] .s-new,[data-state="done"] .s-stream,[data-state="done"] .s-new,[data-state="new"] .s-stream{display:none!important}
+[data-state="new"] .more{bottom:88px}
+.small .hud header{gap:4px}
+.small .naskah .script .open{font-size:18px;line-height:25px}
+.small .wide{display:none!important}
+.small .q{-webkit-line-clamp:1}
+
+/* overlay Naskah: kalimat pembuka lalu paragraf pendek */
+.naskah .script{font:17px/26px var(--serif)}
+.naskah .script .open{font-size:21px;line-height:29px;font-weight:600;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.naskah .script .open small{display:block;font:600 12px/16px -apple-system,system-ui,sans-serif;color:var(--accent);margin-bottom:2px}
+.naskah .script p+p{margin-top:10px}
+.n-wait .qbig{font:19px/27px var(--serif);color:var(--text);padding-top:2px}
+.n-wait .say{margin-top:14px;background:var(--surface);border-radius:var(--r-p);padding:12px 14px}
+.n-wait .say small{display:block;font-size:12px;line-height:16px;color:var(--accent);font-weight:600;margin-bottom:4px}
+.n-wait .say p{font:600 17px/25px var(--serif)}
+.n-wait .prog{margin-top:12px;font-size:12px;line-height:18px;color:var(--muted);display:flex;gap:8px;align-items:flex-start;padding-bottom:8px}
+.n-wait .prog .live{background:var(--accent);margin-top:5px}
+.small .n-wait .qbig{font-size:15px;line-height:21px}
+.small .n-wait .say{margin-top:8px;padding:8px 10px}
+.small .n-wait .say p{font-size:15px;line-height:21px}
+
+/* overlay Instrumen: garis status, rel, teks sans rapat */
+.instrumen .hud .rail{height:2px;flex:none;background:var(--line)}
+.instrumen .hud .rail i{display:block;height:100%;width:100%;background:var(--accent)}
+.instrumen [data-state="done"] .rail i,.instrumen [data-state="new"] .rail i{background:var(--ok)}
+.instrumen .q{padding:0 12px;background:var(--surface);border-block:6px solid var(--surface);box-shadow:0 1px 0 var(--line)}
+.instrumen .body{padding:8px 12px 0;font-size:16px;line-height:24px}
+.instrumen .body p+p{margin-top:8px}
+.instrumen .hud header .state{font:600 12px ui-monospace,Menlo,monospace}
+.secs{font:500 44px/48px ui-monospace,Menlo,monospace;letter-spacing:-.03em;margin-top:14px}
+.secs span{font-size:14px;color:var(--muted);letter-spacing:0;margin-left:6px}
+.ruler{position:relative;height:10px;background:var(--raised);border-radius:2px;margin:10px 0 4px}
+.ruler .band{position:absolute;left:50%;width:33.33%;top:0;bottom:0;background:color-mix(in srgb,var(--accent) 34%,var(--raised))}
+.ruler .fill{position:absolute;left:0;width:50%;top:3px;bottom:3px;background:var(--text)}
+.scale{display:flex;justify-content:space-between;font:12px ui-monospace,Menlo,monospace;color:var(--subtle)}
+.small .secs{font-size:28px;line-height:32px;margin-top:4px}
+.small .ruler{margin-top:6px}
+
+.under{font-size:12px;color:#a3a3ac;margin-top:6px;max-width:64ch}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="grip" viewBox="0 0 24 24"><path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01" stroke-width="2.6"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.600 2.9 8.3 7 10 4.1-1.700 7-5.400 7-10V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="pointer" viewBox="0 0 24 24"><path d="m9 9 11 4.500-4.500 2L13.500 20z"/><path d="M9 3v2M3 9h2M4.800 4.800l1.4 1.4M13.200 4.800l-1.4 1.4M4.800 13.200l1.4-1.4"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 4 2.800 20h18.400z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.500"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></symbol>
+  <symbol id="slid" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></symbol>
+</svg>
+
+<div class="page">
+<header>
+  <h1>RYA: dua arah redesain</h1>
+  <p>Mockup statis. Teks antarmuka Indonesia, contoh wawancara bahasa Inggris, semua nama rekaan. Jendela utama digambar 980×820 dan overlay 480×460, diperkecil bila halaman lebih sempit.</p>
+  <div class="notes">
+    <div><b>Saran saya: A</b><span>Tugas tersulit adalah membaca sambil bicara. A memberi kalimat pembuka yang langsung tertangkap, paragraf pendek supaya tidak kehilangan posisi, dan sesuatu untuk diucapkan saat jawaban lambat. B lebih padat dan lebih murah dibangun (hampir persis wireframe), tetapi masih terasa seperti alat developer pada umumnya.</span></div>
+    <div><b>Asumsi</b><span>Jawaban otomatis nyala secara bawaan. Overlay tidak punya "Akhiri sesi" (diakhiri dari jendela utama). Ketujuh mode tetap ada.</span></div>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="seg" role="group" aria-label="Arah desain">
+    <button type="button" data-dir="naskah" aria-pressed="true">A · Naskah (disarankan)</button>
+    <button type="button" data-dir="instrumen" aria-pressed="false">B · Instrumen</button>
+  </div>
+  <div><span class="lbl">Jendela</span><span class="seg" role="group" aria-label="Skala jendela"><button type="button" data-zoom="fit" aria-pressed="true">Pas lebar</button><button type="button" data-zoom="1" aria-pressed="false">100%</button></span></div>
+  <div><span class="lbl">Overlay</span><span class="seg" role="group" aria-label="Ukuran overlay"><button type="button" data-size="std" aria-pressed="true">480×460</button><button type="button" data-size="min" aria-pressed="false">Minimum 360×280</button></span></div>
+</div>
+
+<!-- =================================================== A: NASKAH -->
+<main class="dir naskah" id="naskah">
+  <div class="intro">
+    <h2>A · Naskah</h2>
+    <p><i>Kartu catatan untuk orang yang sedang bicara: hangat, tenang, kalimat pertama paling menonjol, sisanya mengalir seperti naskah.</i> Huruf serif sistem (New York) untuk yang diucapkan, sans untuk kontrol. Warna hanya untuk status, biru pensil untuk fokus dan penanda.</p>
+    <nav aria-label="Layar arah A"><a href="#n-ov">Overlay</a><a href="#n-home">Beranda</a><a href="#n-prep">Persiapan</a><a href="#n-audio">Cek audio</a><a href="#n-set">Pengaturan</a><a href="#n-live">Sesi berjalan</a></nav>
+  </div>
+
+  <figure id="n-ov">
+    <figcaption>
+      <h3>Overlay: menulis dan selesai<small>Posisi baca tetap di awal selama teks mengalir</small></h3>
+      <span class="seg" role="group" aria-label="Keadaan jawaban"><button type="button" data-st="stream" aria-pressed="false">Menulis</button><button type="button" data-st="done" aria-pressed="true">Selesai</button><button type="button" data-st="new" aria-pressed="false">Ada pertanyaan baru</button></span>
+    </figcaption>
+    <div class="fit" data-ov><div class="stage"><div class="hud" data-state="done">
+      <header>
+        <svg class="i grip"><use href="#grip"/></svg>
+        <span class="state s-stream"><span class="live" style="background:var(--accent)"></span>Menulis</span>
+        <span class="state s-done"><span class="live"></span>Mendengarkan</span>
+        <button type="button" class="sw sp" role="switch" aria-checked="true"><span>Otomatis</span><i></i></button>
+        <button type="button" class="ic ok" aria-label="Proteksi aktif" title="Proteksi aktif (⌘⇧H)"><svg class="i"><use href="#shield"/></svg></button>
+        <button type="button" class="ic" aria-label="Tembus klik" title="Tembus klik (⌘⇧I)"><svg class="i"><use href="#pointer"/></svg></button>
+        <button type="button" class="ic" aria-label="Sembunyikan overlay" title="Sembunyikan (⌘\)"><svg class="i"><use href="#minus"/></svg></button>
+      </header>
+      <div class="q" lang="en"><b lang="id">Ditanya</b> Great, thanks. Tell me about a time you had to fix a performance problem in production.</div>
+      <div class="body script" lang="en" tabindex="0" aria-label="Saran jawaban">
+        <p class="open"><small lang="id">Mulai dengan</small>Sure. The clearest example is a checkout API that slowed down badly during a sales campaign.</p>
+        <p>Our p95 latency went from about 300 milliseconds to almost four seconds. I was on call, so I started with the traces instead of guessing.</p>
+        <p>They showed one query running once for every item in the cart. I replaced it with a single batched query<span class="s-stream caret" aria-hidden="true"></span><span class="s-done"> and added an index.</span></p>
+        <p class="s-done">I also put a short cache in front of the pricing data, which rarely changes.</p>
+        <p class="s-done">Latency dropped back under 250 milliseconds the same day. Afterwards I added an alert on query count per request, so we would catch it earlier next time.</p>
+      </div>
+      <button type="button" class="more s-done">↓ lanjut</button>
+      <div class="newq s-new"><span><b>Pertanyaan baru:</b> <i lang="en">"How did you explain that to your manager?"</i></span><button type="button" class="btn">Lihat</button></div>
+      <div class="act">
+        <button type="button" class="btn quiet" aria-label="Jawaban sebelumnya"><svg class="i"><use href="#back"/></svg><span class="wide">Sebelumnya</span></button>
+        <span class="st wide s-done">Selesai</span>
+        <span class="sp"></span>
+        <button type="button" class="btn s-stream">Batal</button>
+        <button type="button" class="btn quiet s-done">Ulangi</button>
+        <button type="button" class="btn pri s-done">Jawab <kbd>⌘⇧1</kbd></button>
+      </div>
+    </div></div></div>
+    <p class="under">Jawaban otomatis baru ditahan selama Anda masih bicara, jadi teks tidak berganti di tengah kalimat. Tidak ada tombol akhiri sesi di overlay.</p>
+  </figure>
+
+  <figure>
+    <figcaption><h3>Overlay: menunggu jawaban lambat<small>Provider yang mengirim sekaligus, 6 sampai 10 detik</small></h3></figcaption>
+    <div class="fit" data-ov><div class="stage"><div class="hud">
+      <header>
+        <svg class="i grip"><use href="#grip"/></svg>
+        <span class="state"><span class="live" style="background:var(--accent)"></span>Menyusun</span>
+        <button type="button" class="sw sp" role="switch" aria-checked="true"><span>Otomatis</span><i></i></button>
+        <button type="button" class="ic ok" aria-label="Proteksi aktif"><svg class="i"><use href="#shield"/></svg></button>
+        <button type="button" class="ic" aria-label="Tembus klik"><svg class="i"><use href="#pointer"/></svg></button>
+        <button type="button" class="ic" aria-label="Sembunyikan overlay"><svg class="i"><use href="#minus"/></svg></button>
+      </header>
+      <div class="body n-wait">
+        <p class="qbig" lang="en">"Why do you want to join our team?"</p>
+        <div class="say"><small>Sambil menunggu, Anda bisa bilang</small><p lang="en">That's a good question. Let me think about it for a second.</p></div>
+        <div class="prog" role="status"><span class="live"></span><span><b class="mono">6 dtk</b> · Codex sedang menyusun. Biasanya 6 sampai 10 detik, lalu muncul sekaligus.</span></div>
+      </div>
+      <div class="act"><button type="button" class="btn quiet" aria-label="Jawaban sebelumnya"><svg class="i"><use href="#back"/></svg><span class="wide">Sebelumnya</span></button><span class="sp"></span><button type="button" class="btn">Batal</button></div>
+    </div></div></div>
+    <p class="under">Kalimat pengisi ini teks tetap (bukan dari AI) dan tambahan terhadap rencana arsitektur.</p>
+  </figure>
+
+  <figure>
+    <figcaption><h3>Overlay: gagal<small>Satu slot kesalahan: apa, mengapa, lalu aksi</small></h3></figcaption>
+    <div class="fit" data-ov><div class="stage"><div class="hud">
+      <header>
+        <svg class="i grip"><use href="#grip"/></svg>
+        <span class="state"><span class="live"></span>Mendengarkan</span>
+        <button type="button" class="sw sp" role="switch" aria-checked="true"><span>Otomatis</span><i></i></button>
+        <button type="button" class="ic ok" aria-label="Proteksi aktif"><svg class="i"><use href="#shield"/></svg></button>
+        <button type="button" class="ic" aria-label="Tembus klik"><svg class="i"><use href="#pointer"/></svg></button>
+        <button type="button" class="ic" aria-label="Sembunyikan overlay"><svg class="i"><use href="#minus"/></svg></button>
+      </header>
+      <div class="q" lang="en"><b lang="id">Ditanya</b> Why do you want to join our team?</div>
+      <div class="body" role="alert">
+        <div style="display:flex;gap:10px;margin-top:6px">
+          <svg class="i bad" style="width:20px;height:20px;margin-top:3px"><use href="#alert"/></svg>
+          <div>
+            <p style="font:600 18px/26px var(--serif)">Jawaban tidak bisa dibuat</p>
+            <p class="mut" style="margin-top:4px">Key OpenAI ditolak. Periksa di jendela RYA, Pengaturan, Jawaban AI.</p>
+            <p class="mono sub" style="font-size:12px;margin-top:8px">detail: API key rejected (401)</p>
+          </div>
+        </div>
+      </div>
+      <div class="act"><button type="button" class="btn quiet" aria-label="Jawaban sebelumnya"><svg class="i"><use href="#back"/></svg><span class="wide">Sebelumnya</span></button><span class="sp"></span><button type="button" class="btn pri">Ulangi</button></div>
+    </div></div></div>
+  </figure>
+
+  <figure id="n-home">
+    <figcaption><h3>Beranda<small>Yang perlu ditindak tampil besar, yang sudah siap menjadi daftar tenang</small></h3></figcaption>
+    <div class="fit" data-w="980"><div class="win">
+      <div class="n-top"><span class="lights"><i></i><i></i><i></i></span><span class="brand">RYA</span><nav class="n-tabs" aria-label="Tujuan"><button type="button" aria-current="page">Sesi</button><button type="button">Riwayat</button><button type="button">Pengaturan</button></nav></div>
+      <div class="scroll"><div class="n-col n-home">
+        <h4>Tinggal satu hal sebelum mulai.</h4>
+        <p class="n-lede">Wawancara kerja untuk <b>Backend Engineer di Lumbung Data</b>, dalam bahasa Inggris, jawaban otomatis <b>nyala</b>. <button type="button" class="link" style="font-size:14px">Ubah persiapan</button></p>
+        <div class="n-block">
+          <svg class="i warn"><use href="#alert"/></svg>
+          <div class="t"><h5>Codex belum masuk</h5><p>Tanpa ini tidak ada yang menulis jawaban.</p></div>
+          <button type="button" class="btn pri big">Masuk ke Codex</button>
+        </div>
+        <div class="n-soft"><span><b>CV belum ada.</b> Jawaban tidak akan menyebut pengalaman Anda.</span><button type="button" class="btn">Tambah CV</button></div>
+        <div class="n-ready">
+          <h5>Sudah siap</h5>
+          <ul>
+            <li><svg class="i ok"><use href="#check"/></svg><b>Izin macOS</b><span>Perekaman layar dan mikrofon aktif</span></li>
+            <li><svg class="i ok"><use href="#check"/></svg><b>Transkripsi</b><span>Apple Speech, di Mac ini</span></li>
+            <li><svg class="i ok"><use href="#check"/></svg><b>Overlay</b><span>Tampil, proteksi aktif</span></li>
+          </ul>
+        </div>
+      </div></div>
+      <div class="foot"><span class="left">Tampilkan atau sembunyikan overlay <span class="kbd">⌘\</span></span><span class="mut">1 hal wajib belum siap</span><button type="button" class="btn pri big" disabled>Mulai sesi</button></div>
+    </div></div>
+  </figure>
+
+  <figure id="n-prep">
+    <figcaption><h3>Persiapan<small>Satu halaman; judul seksi di kiri, isian di kanan</small></h3></figcaption>
+    <div class="fit" data-w="980"><div class="win">
+      <div class="n-top"><span class="lights"><i></i><i></i><i></i></span><span class="brand">RYA</span><nav class="n-tabs" aria-label="Tujuan"><button type="button" aria-current="page">Sesi</button><button type="button">Riwayat</button><button type="button">Pengaturan</button></nav></div>
+      <div class="scroll"><div class="n-col" style="padding:20px 0">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px"><button type="button" class="ic" aria-label="Kembali ke Beranda"><svg class="i"><use href="#back"/></svg></button><h4 style="font-size:28px;line-height:36px;font-weight:500">Siapkan sesi</h4></div>
+        <div class="n-sec"><h5>Sesi</h5><div>
+          <div class="chips" role="radiogroup" aria-label="Mode">
+            <button type="button" class="chip" role="radio" aria-checked="true">Wawancara kerja</button><button type="button" class="chip" role="radio" aria-checked="false">Klien</button><button type="button" class="chip" role="radio" aria-checked="false">Penjualan</button><button type="button" class="chip" role="radio" aria-checked="false">Layanan pelanggan</button><button type="button" class="chip" role="radio" aria-checked="false">Presentasi</button><button type="button" class="chip" role="radio" aria-checked="false">Obrolan</button><button type="button" class="chip" role="radio" aria-checked="false">Hanya terjemahan</button>
+          </div>
+          <div class="two" style="margin-top:12px">
+            <label><span class="n-field">Nama perusahaan</span><input class="in" value="Lumbung Data"></label>
+            <label><span class="n-field">Posisi</span><input class="in" value="Backend Engineer"></label>
+          </div>
+        </div></div>
+        <div class="n-sec"><h5>Bahan</h5><div>
+          <div class="row"><span class="k">CV</span><span class="v warn">Belum ada</span><button type="button" class="btn">Impor</button><button type="button" class="btn quiet">Tempel</button></div>
+          <div class="row"><span class="k">Lowongan</span><span class="v">lowongan.pdf · 2.140 karakter</span><button type="button" class="btn">Ganti</button><button type="button" class="btn quiet">Sunting</button></div>
+          <div class="row"><span class="k">Bank jawaban</span><span class="v">Kosong</span><button type="button" class="btn">Impor</button></div>
+          <div class="row"><span class="k">Riset perusahaan</span><span class="v">Belum dicari</span><button type="button" class="btn quiet">Buka</button></div>
+          <label style="display:block;margin-top:8px"><span class="n-field">Instruksi khusus</span><input class="in" placeholder="Contoh: nada santai, tekankan kerja lintas tim"></label>
+        </div></div>
+        <div class="n-sec"><h5>Cara menjawab</h5><div>
+          <div class="row" style="border-bottom:1px solid var(--line);margin-bottom:12px;padding-bottom:8px"><span class="v"><b style="color:var(--text);font-weight:500">Jawaban otomatis</b><br><span class="hint">Jawaban disiapkan setiap pewawancara selesai bertanya. Bawaan: nyala.</span></span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="Jawaban otomatis"><i></i></button></div>
+          <div class="two">
+            <div><span class="n-field">Bahasa wawancara</span><button type="button" class="in">English <span class="sub">▾</span></button></div>
+            <div><span class="n-field">Terjemahkan ke</span><button type="button" class="in">Mati <span class="sub">▾</span></button></div>
+            <div><span class="n-field">Panjang</span><span class="opts" role="radiogroup" aria-label="Panjang"><button type="button" role="radio" aria-checked="false">Singkat</button><button type="button" role="radio" aria-checked="true">Standar</button><button type="button" role="radio" aria-checked="false">Rinci</button></span></div>
+            <div><span class="n-field">Format</span><span class="opts" role="radiogroup" aria-label="Format"><button type="button" role="radio" aria-checked="true">Kalimat</button><button type="button" role="radio" aria-checked="false">Poin</button></span></div>
+          </div>
+          <button type="button" class="link">Latihan tanya-jawab</button>
+        </div></div>
+      </div></div>
+      <div class="foot"><span class="left">Tersimpan otomatis</span><button type="button" class="btn pri big">Mulai sesi</button></div>
+    </div></div>
+  </figure>
+
+  <figure id="n-audio">
+    <figcaption><h3>Cek audio<small>Muncul setelah "Mulai sesi"; diam tidak memblokir Mulai</small></h3></figcaption>
+    <div class="fit" data-w="980"><div class="win">
+      <div class="n-top"><span class="lights"><i></i><i></i><i></i></span><span class="brand">RYA</span><nav class="n-tabs" aria-hidden="true"></nav></div>
+      <div class="scroll"></div>
+      <div class="scrim"><div class="dlg" role="group" aria-label="Cek audio">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h4>Cek audio</h4><button type="button" class="ic" aria-label="Tutup"><svg class="i"><use href="#x"/></svg></button></div>
+        <p class="mut" style="margin:4px 0 16px">Pastikan kedua suara terdengar sebelum mulai.</p>
+        <div style="padding:14px 0;border-top:1px solid var(--line)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:16px"><b style="font:600 16px var(--serif)">Suara Anda</b><button type="button" class="in" style="width:240px">Mikrofon bawaan <span class="sub">▾</span></button></div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:10px"><span class="meter" role="meter" aria-label="Level mikrofon" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="ok" style="display:flex;gap:6px;align-items:center"><svg class="i"><use href="#check"/></svg>Terdengar</span></div>
+        </div>
+        <div style="padding:14px 0;border-top:1px solid var(--line)">
+          <b style="font:600 16px var(--serif)">Suara pewawancara</b>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:10px"><span class="meter" role="meter" aria-label="Level audio sistem" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="mut">Belum terdengar. Putar video atau rapat untuk menguji.</span></div>
+        </div>
+        <p style="padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><button type="button" class="link">Tes speaker (membunyikan nada)</button></p>
+        <p class="hint" style="margin:12px 0 18px">Pakai headphone supaya suara pewawancara tidak tertangkap mikrofon.</p>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn big">Batal</button><button type="button" class="btn pri big">Mulai</button></div>
+      </div></div>
+    </div></div>
+  </figure>
+
+  <figure id="n-set">
+    <figcaption><h3>Pengaturan<small>Garis tipis, bukan kartu; gulir di dalam jendela</small></h3></figcaption>
+    <div class="fit" data-w="980"><div class="win">
+      <div class="n-top"><span class="lights"><i></i><i></i><i></i></span><span class="brand">RYA</span><nav class="n-tabs" aria-label="Tujuan"><button type="button">Sesi</button><button type="button">Riwayat</button><button type="button" aria-current="page">Pengaturan</button></nav></div>
+      <div class="scroll" tabindex="0" aria-label="Isi pengaturan"><div class="n-col" style="padding:24px 0">
+        <h4 style="font-size:28px;line-height:36px;font-weight:500;margin-bottom:16px">Pengaturan</h4>
+        <div class="n-sec"><h5>Jawaban AI</h5><div>
+          <div class="two">
+            <div><span class="n-field">Provider</span><button type="button" class="in">ChatGPT / Codex <span class="sub">▾</span></button></div>
+            <div><span class="n-field">Model</span><div style="display:flex;gap:6px"><button type="button" class="in">Bawaan provider <span class="sub">▾</span></button><button type="button" class="btn" style="min-height:32px">Muat</button></div></div>
+          </div>
+          <div class="row" style="margin-top:8px"><span class="v"><span class="warn" style="display:inline-flex;gap:6px;align-items:center"><svg class="i"><use href="#alert"/></svg>Belum masuk</span></span><button type="button" class="btn">Masuk</button></div>
+          <div style="display:flex;justify-content:flex-end"><button type="button" class="btn pri">Simpan pengaturan</button></div>
+        </div></div>
+        <div class="n-sec"><h5>Transkripsi</h5><div>
+          <div class="row"><span class="k">Mesin</span><span class="v"><span class="opts" role="radiogroup" aria-label="Mesin transkripsi"><button type="button" role="radio" aria-checked="true">Apple Speech</button><button type="button" role="radio" aria-checked="false">ElevenLabs</button></span></span></div>
+          <p class="hint">Tanpa API key. Perlu Dikte aktif di Pengaturan Sistem, Papan Ketik.</p>
+        </div></div>
+        <div class="n-sec"><h5>Overlay</h5><div>
+          <div class="row"><span class="v" style="color:var(--text)">Tampilkan</span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="Tampilkan overlay"><i></i></button></div>
+          <div class="row"><span class="v" style="color:var(--text)">Proteksi dari share layar<br><span class="hint">Uji dulu di aplikasi rapat yang Anda pakai.</span></span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="Proteksi"><i></i></button></div>
+          <div class="row"><span class="v" style="color:var(--text)">Tembus klik</span><button type="button" class="sw" role="switch" aria-checked="false" aria-label="Tembus klik"><i></i></button></div>
+          <div class="row"><span class="v" style="color:var(--text)">Ukuran teks jawaban</span><span class="opts" role="radiogroup" aria-label="Ukuran teks jawaban"><button type="button" role="radio" aria-checked="false">15</button><button type="button" role="radio" aria-checked="true">17</button><button type="button" role="radio" aria-checked="false">19</button></span></div>
+        </div></div>
+        <div class="n-sec"><h5>Shortcut</h5><div>
+          <div class="row"><span class="v" style="color:var(--text)">Jawab sekarang</span><span class="kbd">⌘⇧1</span><button type="button" class="btn quiet">Rekam</button></div>
+          <div class="row"><span class="v" style="color:var(--text)">Tampilkan / sembunyikan</span><span class="kbd">⌘\</span><button type="button" class="btn quiet">Rekam</button></div>
+          <div class="row"><span class="v" style="color:var(--text)">Tembus klik</span><span class="kbd">⌘⇧I</span><button type="button" class="btn quiet">Rekam</button></div>
+          <div class="row"><span class="v" style="color:var(--text)">Proteksi</span><span class="kbd">⌘⇧H</span><button type="button" class="btn quiet">Rekam</button></div>
+        </div></div>
+        <div class="n-sec"><h5>Izin</h5><div>
+          <div class="row"><span class="k">Perekaman layar</span><span class="v ok">Aktif</span><button type="button" class="btn">Buka Pengaturan Sistem</button></div>
+          <div class="row"><span class="k">Mikrofon</span><span class="v ok">Aktif</span></div>
+          <div class="row"><span class="k">Pengenalan ucapan</span><span class="v ok">Aktif</span></div>
+        </div></div>
+        <div class="n-sec"><h5>Umum</h5><div><div class="row"><span class="v" style="color:var(--text)">Bahasa antarmuka</span><span class="opts" role="radiogroup" aria-label="Bahasa antarmuka"><button type="button" role="radio" aria-checked="true">Indonesia</button><button type="button" role="radio" aria-checked="false">English</button></span></div></div></div>
+      </div></div>
+    </div></div>
+  </figure>
+
+  <figure id="n-live">
+    <figcaption><h3>Sesi berjalan (jendela utama)<small>Hanya status, tanpa transkrip atau jawaban. Sesi diakhiri di sini</small></h3></figcaption>
+    <div class="fit" data-w="980"><div class="win" style="height:620px">
+      <div class="n-top"><span class="lights"><i></i><i></i><i></i></span><span class="brand">RYA</span><nav class="n-tabs" aria-label="Tujuan"><button type="button" aria-current="page">Sesi</button><button type="button">Riwayat</button><button type="button">Pengaturan</button></nav></div>
+      <div class="scroll"><div class="n-col" style="padding-top:36px">
+        <h4 style="font-size:32px;line-height:40px;font-weight:500">Sesi berjalan <span class="mono sub" style="font-size:22px">12:04</span></h4>
+        <p class="n-lede" style="font-size:16px;margin:4px 0 20px">Backend Engineer di Lumbung Data. Teks live ada di overlay.</p>
+        <div style="border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+          <div class="row"><span class="k">Anda</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="v">Terhubung</span></div>
+          <div class="row"><span class="k">Pewawancara</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="v">Terhubung</span></div>
+          <div class="row"><span class="k">Jawaban</span><span class="v">Menulis · <span class="mono">4 dtk</span></span></div>
+          <div class="row"><span class="k">Jawaban otomatis</span><span class="v">Nyala</span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="Jawaban otomatis"><i></i></button></div>
+          <div class="row"><span class="k">Overlay</span><span class="v warn">Tersembunyi <span class="kbd">⌘\</span></span><button type="button" class="btn">Tampilkan</button></div>
+          <div class="row"><span class="k">Proteksi</span><span class="v">Aktif</span></div>
+        </div>
+      </div></div>
+      <div class="foot"><span class="left">Transkrip dan jawaban tersimpan di Riwayat</span><button type="button" class="btn danger big">Akhiri sesi</button></div>
+    </div></div>
+    <p class="under">Klik pertama mengubah footer menjadi "Akhiri sesi sekarang?" dengan tombol Batal dan Ya, akhiri.</p>
+  </figure>
+</main>
+
+<!-- =================================================== B: INSTRUMEN -->
+<main class="dir instrumen" id="instrumen">
+  <div class="intro">
+    <h2>B · Instrumen</h2>
+    <p><i>Panel ukur native macOS: netral dingin, padat, presisi; semua keadaan terbaca sebagai baris dan angka.</i> Sidebar, tabel status, huruf sans dengan angka mono, satu aksen biru langit. Layar lain mengikuti pola baris yang sama.</p>
+  </div>
+
+  <figure>
+    <figcaption>
+      <h3>Overlay: menulis dan selesai</h3>
+      <span class="seg" role="group" aria-label="Keadaan jawaban"><button type="button" data-st="stream" aria-pressed="false">Menulis</button><button type="button" data-st="done" aria-pressed="true">Selesai</button></span>
+    </figcaption>
+    <div class="fit" data-ov><div class="stage"><div class="hud" data-state="done">
+      <header>
+        <svg class="i grip"><use href="#grip"/></svg>
+        <span class="state s-stream" style="color:var(--accent)">MENULIS 00:02</span>
+        <span class="state s-done ok">SELESAI</span>
+        <button type="button" class="sw sp" role="switch" aria-checked="true"><span>Otomatis</span><i></i></button>
+        <button type="button" class="ic ok" aria-label="Proteksi aktif"><svg class="i"><use href="#shield"/></svg></button>
+        <button type="button" class="ic" aria-label="Tembus klik"><svg class="i"><use href="#pointer"/></svg></button>
+        <button type="button" class="ic" aria-label="Sembunyikan overlay"><svg class="i"><use href="#minus"/></svg></button>
+      </header>
+      <div class="rail" aria-hidden="true"><i></i></div>
+      <div class="q" lang="en"><b class="mono" lang="id">T</b> Great, thanks. Tell me about a time you had to fix a performance problem in production.</div>
+      <div class="body" lang="en" tabindex="0" aria-label="Saran jawaban">
+        <p>Sure. The clearest example is a checkout API that slowed down badly during a sales campaign.</p>
+        <p>Our p95 latency went from about 300 milliseconds to almost four seconds. I was on call, so I started with the traces instead of guessing.</p>
+        <p>They showed one query running once for every item in the cart. I replaced it with a single batched query<span class="s-stream caret" aria-hidden="true"></span><span class="s-done"> and added an index.</span></p>
+        <p class="s-done">I also put a short cache in front of the pricing data, which rarely changes.</p>
+        <p class="s-done">Latency dropped back under 250 milliseconds the same day. Afterwards I added an alert on query count per request, so we would catch it earlier next time.</p>
+      </div>
+      <button type="button" class="more s-done">↓ lanjut</button>
+      <div class="act">
+        <button type="button" class="btn quiet" aria-label="Jawaban sebelumnya"><svg class="i"><use href="#back"/></svg><span class="wide">Sebelumnya</span></button>
+        <span class="sp"></span>
+        <button type="button" class="btn s-stream">Batal</button>
+        <button type="button" class="btn s-done">Ulangi</button>
+        <button type="button" class="btn pri s-done">Jawab <kbd>⌘⇧1</kbd></button>
+      </div>
+    </div></div></div>
+  </figure>
+
+  <figure>
+    <figcaption><h3>Overlay: menunggu jawaban lambat<small>Waktu berjalan dibandingkan rentang biasa</small></h3></figcaption>
+    <div class="fit" data-ov><div class="stage"><div class="hud">
+      <header>
+        <svg class="i grip"><use href="#grip"/></svg>
+        <span class="state" style="color:var(--accent)">MENUNGGU</span>
+        <button type="button" class="sw sp" role="switch" aria-checked="true"><span>Otomatis</span><i></i></button>
+        <button type="button" class="ic ok" aria-label="Proteksi aktif"><svg class="i"><use href="#shield"/></svg></button>
+        <button type="button" class="ic" aria-label="Tembus klik"><svg class="i"><use href="#pointer"/></svg></button>
+        <button type="button" class="ic" aria-label="Sembunyikan overlay"><svg class="i"><use href="#minus"/></svg></button>
+      </header>
+      <div class="rail" aria-hidden="true"><i style="width:50%"></i></div>
+      <div class="q" lang="en"><b class="mono" lang="id">T</b> Why do you want to join our team?</div>
+      <div class="body" role="status">
+        <div class="secs">6<span>dtk · Codex sedang menyusun</span></div>
+        <div class="ruler" role="img" aria-label="6 detik berjalan; biasanya 6 sampai 10 detik"><div class="band"></div><div class="fill"></div></div>
+        <div class="scale" aria-hidden="true"><span>0</span><span>3</span><span>6</span><span>9</span><span>12 dtk</span></div>
+        <p class="mut wide" style="font-size:13px;margin-top:12px">Biasanya 6 sampai 10 detik. Jawaban dikirim sekaligus, jadi layar kosong sampai itu.</p>
+      </div>
+      <div class="act"><button type="button" class="btn quiet" aria-label="Jawaban sebelumnya"><svg class="i"><use href="#back"/></svg><span class="wide">Sebelumnya</span></button><span class="sp"></span><button type="button" class="btn">Batal</button></div>
+    </div></div></div>
+  </figure>
+
+  <figure>
+    <figcaption><h3>Beranda<small>Semua pemeriksaan dalam satu tabel; yang memblokir diberi latar peringatan</small></h3></figcaption>
+    <div class="fit" data-w="980"><div class="win">
+      <div class="i-shell">
+        <nav class="i-side" aria-label="Tujuan">
+          <span class="lights"><i></i><i></i><i></i></span><span class="brand">RYA</span>
+          <button type="button" aria-current="page"><svg class="i"><use href="#home"/></svg>Sesi</button>
+          <button type="button"><svg class="i"><use href="#list"/></svg>Riwayat</button>
+          <button type="button"><svg class="i"><use href="#slid"/></svg>Pengaturan</button>
+        </nav>
+        <div class="i-main">
+          <div class="scroll"><div class="i-body">
+            <div class="i-head"><div><h4>Siap wawancara?</h4><p style="margin-top:4px">Backend Engineer · Lumbung Data</p><p class="mut" style="font-size:13px">Wawancara kerja · English · Otomatis nyala</p></div><button type="button" class="btn">Ubah persiapan</button></div>
+            <table class="i-table">
+              <tbody>
+                <tr><th scope="row"><span><svg class="i ok"><use href="#check"/></svg>Izin macOS</span></th><td>Rekam layar, mikrofon</td><td></td></tr>
+                <tr><th scope="row"><span><svg class="i ok"><use href="#check"/></svg>Transkripsi</span></th><td>Apple Speech</td><td></td></tr>
+                <tr class="block"><th scope="row"><span><svg class="i bad"><use href="#x"/></svg>Penulis jawaban</span></th><td>Codex, belum masuk (wajib)</td><td><button type="button" class="btn">Perbaiki</button></td></tr>
+                <tr><th scope="row"><span><svg class="i ok"><use href="#check"/></svg>Overlay</span></th><td>Tampil, proteksi aktif</td><td></td></tr>
+                <tr><th scope="row"><span><svg class="i warn"><use href="#alert"/></svg>CV</span></th><td>Belum ada (opsional)</td><td><button type="button" class="btn quiet">Tambah</button></td></tr>
+              </tbody>
+            </table>
+            <h5 style="margin:32px 0 8px;color:var(--subtle);font-weight:500">Saat wawancara</h5>
+            <table class="i-table">
+              <tbody>
+                <tr><th scope="row">Jawab sekarang</th><td><span class="kbd">⌘⇧1</span></td><td></td></tr>
+                <tr><th scope="row">Sembunyikan overlay</th><td><span class="kbd">⌘\</span></td><td></td></tr>
+                <tr><th scope="row">Tembus klik</th><td><span class="kbd">⌘⇧I</span></td><td></td></tr>
+              </tbody>
+            </table>
+          </div></div>
+          <div class="foot"><span class="mut">1 hal wajib belum siap</span><button type="button" class="btn pri big" disabled>Mulai sesi</button></div>
+        </div>
+      </div>
+    </div></div>
+  </figure>
+</main>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var zoom="fit";
+  function fit(){
+    $(".fit[data-w]").forEach(function(box){
+      if(!box.clientWidth) return;
+      var z=zoom==="fit"?Math.min(1,box.clientWidth/980):1;
+      box.firstElementChild.style.zoom=z;
+    });
+    $(".fit[data-ov]").forEach(function(box){
+      if(!box.clientWidth) return;
+      var stage=box.firstElementChild;
+      stage.style.zoom=1;
+      var w=stage.offsetWidth;
+      stage.style.zoom=Math.min(1,box.clientWidth/w);
+    });
+  }
+  function press(btn){$("button",btn.parentNode).forEach(function(b){b.setAttribute("aria-pressed",String(b===btn))})}
+  function show(id){$(".dir").forEach(function(d){d.hidden=d.id!==id});fit()}
+  document.addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    var d=b.dataset;
+    if(d.dir){press(b);show(d.dir);window.scrollTo(0,0)}
+    else if(d.zoom){press(b);zoom=d.zoom;fit()}
+    else if(d.size){press(b);document.body.classList.toggle("small",d.size==="min");fit()}
+    else if(d.st){press(b);b.closest("figure").querySelector(".hud").dataset.state=d.st}
+    else if(b.getAttribute("role")==="switch"){b.setAttribute("aria-checked",String(b.getAttribute("aria-checked")!=="true"))}
+    else if(b.getAttribute("role")==="radio"){$("[role=radio]",b.parentNode).forEach(function(x){x.setAttribute("aria-checked",String(x===b))})}
+    else if(b.classList.contains("more")){var body=b.parentNode.querySelector(".body");body.scrollBy({top:body.clientHeight-40})}
+  });
+  window.addEventListener("resize",fit);
+  show("naskah");
+})();
+</script>
+</body>
+</html>

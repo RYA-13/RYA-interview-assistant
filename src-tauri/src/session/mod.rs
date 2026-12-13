@@ -23,6 +23,7 @@ use crate::audio::macos::{self, MacOsSystemAudioCapture};
 use crate::audio::mic::MicCaptureHandle;
 use crate::audio::resampler::{RawAudioChunk, StreamingMonoResampler};
 use crate::audio::{stop_spike_if_running, AudioCaptureStats};
+use crate::answer::AnswerLanguage;
 use crate::error::AppError;
 use crate::storage::keychain::{CredentialManager, ProviderSecretKey};
 use crate::storage::sqlite::{SessionRepository, SessionSummary, TranscriptTurn};
@@ -62,6 +63,10 @@ pub struct SessionStatus {
     pub mic_connection: StreamConnectionState,
     pub system_connection: StreamConnectionState,
     pub error: Option<String>,
+    /// Whether a reply is drafted on its own; can be switched while the session runs.
+    pub auto_answer: bool,
+    /// Language of the interview, when the session was prepared.
+    pub answer_language: Option<AnswerLanguage>,
 }
 
 impl Default for SessionStatus {
@@ -74,6 +79,8 @@ impl Default for SessionStatus {
             mic_connection: StreamConnectionState::Stopped,
             system_connection: StreamConnectionState::Stopped,
             error: None,
+            auto_answer: false,
+            answer_language: None,
         }
     }
 }
@@ -642,9 +649,8 @@ pub(crate) async fn start_session(
             }
         };
 
-        let automatic = context
-            .as_ref()
-            .is_some_and(|context| context.setup.auto_answer || context.setup.auto_translate);
+        let auto_answer = context.as_ref().is_some_and(|context| context.setup.auto_answer);
+        let answer_language = context.as_ref().map(|context| context.setup.answer_language);
         *manager
             .context
             .lock()
@@ -670,7 +676,7 @@ pub(crate) async fn start_session(
                 SpeakerRole::Interviewer,
                 seq_counter,
                 sys_stt_rx,
-                automatic.then_some(auto_tx),
+                Some(auto_tx),
                 echo_filter,
             ),
         ];
@@ -689,25 +695,37 @@ pub(crate) async fn start_session(
 
         let active = update_and_emit_status(&app, |st| {
             st.phase = SessionPhase::Active;
+            st.auto_answer = auto_answer;
+            st.answer_language = answer_language;
         });
         // The live transcript and answers exist only in the overlay, so bring it up even if it
         // was hidden earlier. A failure here must not end a session that is already recording.
         if let Err(err) = crate::windows::apply_visible(&app, true) {
             eprintln!("RYA could not show the overlay: {err}");
         }
-        if automatic {
-            let task = tokio::spawn(crate::answer::run_automatic(app.clone(), auto_rx));
-            if let Some(runtime) = manager
-                .runtime
-                .lock()
-                .unwrap_or_else(|err| err.into_inner())
-                .as_mut()
-            {
-                runtime.auto_task = Some(task);
-            }
+        // Always running, so automatic replies can be switched on in the middle of a session.
+        let task = tokio::spawn(crate::answer::run_automatic(app.clone(), auto_rx));
+        if let Some(runtime) = manager
+            .runtime
+            .lock()
+            .unwrap_or_else(|err| err.into_inner())
+            .as_mut()
+        {
+            runtime.auto_task = Some(task);
         }
         Ok(active)
     }
+}
+
+/// Switches automatic replies for the running session. Does nothing when no session is running.
+#[tauri::command]
+#[specta::specta]
+pub fn set_auto_answer(app: AppHandle, enabled: bool) -> SessionStatus {
+    update_and_emit_status(&app, |st| {
+        if st.phase != SessionPhase::Idle {
+            st.auto_answer = enabled;
+        }
+    })
 }
 
 #[tauri::command]

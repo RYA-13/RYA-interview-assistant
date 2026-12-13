@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AudioLines, Headphones, Mic, Play, RotateCcw, X } from "lucide-react";
+import { X } from "lucide-react";
 
-import { commands, type AudioDevices } from "../bindings";
+import { commands, events, type AudioDevices } from "../bindings";
+import { Meter } from "../ui/Meter";
 import { formatIpcError } from "../utils/error";
 import { PermissionGuide } from "./PermissionGuide";
 
-const BARS = [9, 13, 21, 26, 16, 29, 35, 24, 38, 44, 33, 46, 35, 29, 38, 25, 19, 27, 17, 12, 8];
 let nextCheck = 0;
 let captureQueue = Promise.resolve();
 
@@ -22,10 +22,47 @@ type Reading = {
   error: string | null;
 };
 
-export function AudioCheckDialog({ keyConfigured, onCancel, onSettings, onStart }: {
-  keyConfigured: boolean;
+const meterLevel = (rms: number) => Math.min(1, Math.sqrt(rms) * 2.15);
+
+/**
+ * Listens to the other side of the call while the dialog is open. RYA's own sounds are excluded
+ * from system audio, so only another app can prove this works.
+ */
+function useSystemAudioCheck() {
+  const [rms, setRms] = useState(0);
+  const [heard, setHeard] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | null = null;
+    events.systemAudioLevelEvent
+      .listen((event) => {
+        if (!active) return;
+        const next = event.payload.rms ?? 0;
+        setRms(next);
+        if (next > 0.012) setHeard(true);
+      })
+      .then((stop) => {
+        if (active) unlisten = stop;
+        else stop();
+      })
+      .catch(() => {});
+    void queueCapture(() => commands.startSystemAudioSpike()).catch((err: unknown) => {
+      if (active) setError(formatIpcError(err));
+    });
+    return () => {
+      active = false;
+      unlisten?.();
+      void queueCapture(() => commands.stopSystemAudioSpike()).catch(() => {});
+    };
+  }, []);
+
+  return { rms, heard, error };
+}
+
+export function AudioCheckDialog({ onCancel, onStart }: {
   onCancel: () => void;
-  onSettings: () => void;
   onStart: (microphoneId: string | null) => Promise<void>;
 }) {
   const { t } = useTranslation();
@@ -41,6 +78,7 @@ export function AudioCheckDialog({ keyConfigured, onCancel, onSettings, onStart 
   const [speakerError, setSpeakerError] = useState("");
   const [startError, setStartError] = useState("");
   const [starting, setStarting] = useState(false);
+  const system = useSystemAudioCheck();
   const key = JSON.stringify([microphone, attempt]);
 
   useEffect(() => {
@@ -85,7 +123,6 @@ export function AudioCheckDialog({ keyConfigured, onCancel, onSettings, onStart 
 
   const current = reading?.key === key ? reading : null;
   const heard = !current?.error && (current?.rms ?? 0) > 0.012;
-  const level = heard ? Math.min(1, Math.sqrt(current?.rms ?? 0) * 2.15) : 0;
   const tonePlaying = speakerStatus === "playing";
 
   async function playTone() {
@@ -116,79 +153,88 @@ export function AudioCheckDialog({ keyConfigured, onCancel, onSettings, onStart 
   }
 
   return (
-    <dialog ref={dialog} className="rya-audio-modal" aria-labelledby="audio-check-title"
-      aria-describedby="audio-check-description" onCancel={(event) => {
+    <dialog ref={dialog} aria-labelledby="audio-check-title" aria-describedby="audio-check-description"
+      className="m-auto w-[540px] max-w-[calc(100vw-32px)] rounded-window border border-line bg-surface p-6 text-ink shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop:bg-black/70"
+      onCancel={(event) => {
         event.preventDefault();
         if (!starting) onCancel();
       }}>
-      <header className="rya-modal-heading">
-        <div className="rya-modal-icon"><AudioLines size={22} aria-hidden="true" /></div>
-        <button type="button" className="rya-icon-button" aria-label={t("workspace.close")}
-          onClick={onCancel} disabled={starting}><X size={21} /></button>
-        <div>
-          <h2 id="audio-check-title">{t("workspace.audio.title")}</h2>
-          <p id="audio-check-description">{t("workspace.audio.description")}</p>
-        </div>
-      </header>
-      <div className="rya-audio-body">
-        {deviceError && <p className="rya-error" role="alert">{deviceError}</p>}
-        <section className="rya-audio-card" aria-labelledby="mic-label">
-          <div className="rya-audio-card-heading">
-            <label id="mic-label" htmlFor="rya-microphone"><Mic size={18} />{t("workspace.audio.microphone")}</label>
-            <span role="status" className={heard ? "rya-audio-level is-heard" : "rya-audio-level"}>
-              {t(!current ? "workspace.audio.connecting" : current.error ? "workspace.audio.unavailable" : heard ? "workspace.audio.detected" : "workspace.audio.quiet")}
-            </span>
-          </div>
-          <select id="rya-microphone" value={microphone} disabled={starting}
+      <div className="flex items-center justify-between">
+        <h2 id="audio-check-title" className="font-serif text-[22px] font-semibold">{t("check.title")}</h2>
+        <button type="button" className="icon-btn" aria-label={t("workspace.close")} onClick={onCancel}
+          disabled={starting}><X size={18} aria-hidden="true" /></button>
+      </div>
+      <p id="audio-check-description" className="mt-1 mb-4 text-muted">{t("check.description")}</p>
+      {deviceError && <p className="mb-2 text-xs text-bad" role="alert">{deviceError}</p>}
+
+      <section className="border-t border-line py-3.5">
+        <div className="flex items-center justify-between gap-4">
+          <h3 className="font-serif text-base font-semibold">{t("check.you")}</h3>
+          <select className="field w-60" aria-label={t("check.microphone")} value={microphone} disabled={starting}
             onChange={(event) => setMicrophone(event.target.value)}>
-            <option value="">{t("workspace.audio.defaultDevice")}</option>
+            <option value="">{t("check.defaultDevice")}</option>
             {devices.inputs.map((device) => <option key={device.id} value={device.id}>{device.name}</option>)}
           </select>
-          <div className="rya-wave" aria-hidden="true">
-            {BARS.map((height, index) => <i key={index} style={{ height: 4 + height * level }} />)}
-          </div>
-          {current?.error && (
-            <div className="rya-audio-feedback">
-              <p className="rya-error" role="alert">{current.error}</p>
-              <button type="button" className="rya-button" disabled={starting} onClick={() => setAttempt((n) => n + 1)}>
-                <RotateCcw size={15} />{t("profile.retry")}
-              </button>
-            </div>
-          )}
-        </section>
-        <section className="rya-audio-card">
-          <label htmlFor="rya-speaker"><Headphones size={18} />{t("workspace.audio.speaker")}</label>
-          <div className="rya-speaker-controls">
-            <select id="rya-speaker" value={speaker} disabled={starting || tonePlaying}
-              onChange={(event) => {
-                setSpeaker(event.target.value);
-                setSpeakerStatus("idle");
-                setSpeakerError("");
-              }}>
-              <option value="">{t("workspace.audio.defaultDevice")}</option>
-              {devices.outputs.map((device) => <option key={device.id} value={device.id}>{device.name}</option>)}
-            </select>
-            <button type="button" className="rya-button" onClick={() => void playTone()} disabled={starting || tonePlaying}>
-              <Play size={15} />{t(tonePlaying ? "workspace.audio.playing" : "workspace.audio.testSpeaker")}
+        </div>
+        <div className="mt-2.5 flex items-center gap-3">
+          <Meter label={t("check.microphoneLevel")} level={heard ? meterLevel(current?.rms ?? 0) : 0} />
+          <span role="status" className={heard ? "text-ok" : "text-muted"}>
+            {t(!current ? "check.connecting" : current.error ? "check.unavailable" : heard ? "check.detected" : "check.quiet")}
+          </span>
+        </div>
+        {current?.error && (
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <p className="flex-1 text-xs text-bad" role="alert">{current.error}</p>
+            <button type="button" className="btn" disabled={starting} onClick={() => setAttempt((n) => n + 1)}>
+              {t("profile.retry")}
             </button>
           </div>
-          <p className="rya-muted" role="status">{t(speakerStatus === "played" ? "workspace.audio.played" : "workspace.audio.outputHint")}</p>
-          {speakerError && <p className="rya-error" role="alert">{speakerError}</p>}
-        </section>
-        {!keyConfigured && (
-          <div className="rya-audio-feedback">
-            <p className="rya-muted">{t("workspace.audio.missingKey")}</p>
-            <button type="button" className="rya-button" onClick={onSettings}>{t("workspace.aiSettings")}</button>
-          </div>
         )}
-        <PermissionGuide />
-        {startError && <p className="rya-error" role="alert">{startError}</p>}
-      </div>
-      <footer className="rya-modal-footer">
-        <button type="button" className="rya-button rya-quiet" onClick={onCancel} disabled={starting}>{t("workspace.cancel")}</button>
-        <button type="button" className="rya-button rya-primary" onClick={() => void start()}
-          disabled={!keyConfigured || !current || Boolean(current.error) || starting || tonePlaying}>
-          {t(starting ? "workspace.audio.starting" : "workspace.audio.start")}
+      </section>
+
+      <section className="border-t border-line py-3.5">
+        <h3 className="font-serif text-base font-semibold">{t("check.interviewer")}</h3>
+        <div className="mt-2.5 flex items-center gap-3">
+          <Meter label={t("check.systemLevel")} level={meterLevel(system.rms)} />
+          <span className={system.heard ? "text-ok" : "text-muted"}>
+            {t(system.error ? "check.systemFailed" : system.heard ? "check.detected" : "check.systemQuiet")}
+          </span>
+        </div>
+        {system.error && <p className="mt-1 text-xs text-warn">{system.error}</p>}
+      </section>
+
+      <details className="border-y border-line py-3">
+        <summary className="cursor-pointer text-[13px] text-accent">{t("check.speakerSection")}</summary>
+        <div className="mt-2 flex items-center gap-2">
+          <select className="field flex-1" aria-label={t("check.speaker")} value={speaker}
+            disabled={starting || tonePlaying}
+            onChange={(event) => {
+              setSpeaker(event.target.value);
+              setSpeakerStatus("idle");
+              setSpeakerError("");
+            }}>
+            <option value="">{t("check.defaultDevice")}</option>
+            {devices.outputs.map((device) => <option key={device.id} value={device.id}>{device.name}</option>)}
+          </select>
+          <button type="button" className="btn" onClick={() => void playTone()} disabled={starting || tonePlaying}>
+            {t(tonePlaying ? "check.playing" : "check.testSpeaker")}
+          </button>
+        </div>
+        <p className="hint mt-1" role="status">{t(speakerStatus === "played" ? "check.played" : "check.outputHint")}</p>
+        {speakerError && <p className="text-xs text-bad" role="alert">{speakerError}</p>}
+      </details>
+
+      <p className="hint mt-3">{t("check.headphones")}</p>
+      <PermissionGuide />
+      {startError && <p className="mt-2 text-xs text-bad" role="alert">{startError}</p>}
+
+      <footer className="mt-4 flex justify-end gap-2">
+        <button type="button" className="btn btn-large" onClick={onCancel} disabled={starting}>
+          {t("workspace.cancel")}
+        </button>
+        <button type="button" className="btn btn-primary btn-large" onClick={() => void start()}
+          disabled={!current || Boolean(current.error) || starting || tonePlaying}>
+          {t(starting ? "check.starting" : "check.start")}
         </button>
       </footer>
     </dialog>

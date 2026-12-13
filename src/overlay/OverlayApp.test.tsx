@@ -48,6 +48,8 @@ const IDLE_SESSION: SessionStatus_Serialize = {
   mic_connection: "Stopped",
   system_connection: "Stopped",
   error: null,
+  auto_answer: false,
+  answer_language: null,
 };
 
 describe("OverlayApp", () => {
@@ -91,7 +93,7 @@ describe("OverlayApp", () => {
     render(<OverlayApp />);
 
     expect(await screen.findByTestId("overlay-stealth-pill")).toHaveTextContent(
-      "Stealth · Tersembunyi",
+      "Proteksi share layar aktif",
     );
 
     // Stream live interviewer & user turns
@@ -132,6 +134,8 @@ describe("OverlayApp", () => {
       mic_connection: "Connected",
       system_connection: "Connected",
       error: null,
+      auto_answer: true,
+      answer_language: "En",
     };
     mockCommands({
       getOverlayState: () => ({
@@ -191,7 +195,7 @@ describe("OverlayApp", () => {
 
     const { unmount } = render(<OverlayApp />);
     expect(await screen.findByTestId("overlay-stealth-pill")).toHaveTextContent(
-      "Stealth · Belum Terverifikasi",
+      "Proteksi belum terverifikasi",
     );
     unmount();
 
@@ -229,7 +233,7 @@ describe("OverlayApp", () => {
 
     render(<OverlayApp />);
     expect(await screen.findByTestId("overlay-stealth-pill")).toHaveTextContent(
-      "Terlihat di Screen Share!",
+      "TERLIHAT di share layar",
     );
     const banner = await screen.findByTestId("overlay-clickthrough-banner");
     expect(banner).toHaveTextContent(/matikan dari jendela utama/i);
@@ -305,7 +309,7 @@ describe("OverlayApp answer streaming", () => {
     mockCommands(overlayBase());
     render(<OverlayApp />);
     const panel = await screen.findByTestId("overlay-answer-panel");
-    await waitFor(() => expect(panel).toHaveTextContent("Tekan ⌘⇧1 untuk menjawab"));
+    await waitFor(() => expect(panel).toHaveTextContent("⌘⇧1 meminta jawaban"));
     expect(screen.getByTestId("overlay-answer-phase")).toHaveTextContent("Siap");
     expect(screen.queryByRole("button", { name: /^Batal/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Ulangi/ })).not.toBeInTheDocument();
@@ -324,8 +328,7 @@ describe("OverlayApp answer streaming", () => {
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
 
     expect(await screen.findByTestId("overlay-answer-phase")).toHaveTextContent("Menulis");
-    expect(screen.getByRole("progressbar", { name: "Jawaban sedang dibuat" })).toBeInTheDocument();
-    expect(screen.getByText("Menunggu kata pertama…")).toBeInTheDocument();
+    expect(screen.getByTestId("overlay-answer-panel")).toHaveTextContent("sedang menyusun");
     expect(screen.getByTestId("overlay-answer-question")).toHaveTextContent(
       "Why do you want to join our team?",
     );
@@ -337,9 +340,8 @@ describe("OverlayApp answer streaming", () => {
 
     await emitAnswer(answerState({ revision: 4, text: "I admire your mission.", phase: "Complete" }));
     expect(screen.getByTestId("overlay-answer-phase")).toHaveTextContent("Selesai");
-    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Ulangi/ })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /^Jawab terbaru/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^Jawab/ })).toBeEnabled();
   });
 
   it("leaves starting an answer to the backend when the TriggerAnswer shortcut fires", async () => {
@@ -357,7 +359,6 @@ describe("OverlayApp answer streaming", () => {
       });
     });
     expect(start).not.toHaveBeenCalled();
-    expect(await screen.findByTestId("overlay-last-shortcut")).toBeInTheDocument();
   });
 
   it("cancels a streaming answer and keeps the partial text", async () => {
@@ -455,6 +456,80 @@ describe("OverlayApp answer streaming", () => {
       release(answerState({ revision: 2, text: "Stale snapshot" }));
     });
     expect(screen.getByTestId("overlay-answer-text")).toHaveTextContent("Live tokens");
+  });
+
+  const live: SessionStatus_Serialize = {
+    ...IDLE_SESSION,
+    phase: "Active",
+    session_id: "s1",
+    mic_connection: "Connected",
+    system_connection: "Connected",
+    auto_answer: true,
+    answer_language: "En",
+  };
+
+  const speak = () =>
+    act(async () => {
+      await events.transcriptPartialEvent.emit({ session_id: "s1", speaker: "You", text: "Well, in my last", updated_at_ms: 1 });
+    });
+
+  it("keeps the answer you are reading while you speak, and offers the new one", async () => {
+    mockCommands(overlayBase({ getSessionStatus: () => live, getSessionTranscript: () => [] }));
+    const user = userEvent.setup();
+    render(<OverlayApp />);
+    await screen.findByRole("switch", { name: "Otomatis" });
+
+    await emitAnswer(answerState({ id: "a1", revision: 1, text: "First answer.", phase: "Complete" }));
+    await speak();
+    await emitAnswer(answerState({ id: "a2", revision: 1, question: "Second question", text: "Second answer." }));
+
+    expect(screen.getByTestId("overlay-answer-text")).toHaveTextContent("First answer.");
+    expect(screen.getByText("Pertanyaan baru: Second question")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Lihat" }));
+    expect(screen.getByTestId("overlay-answer-text")).toHaveTextContent("Second answer.");
+
+    await user.click(screen.getByRole("button", { name: "Sebelumnya" }));
+    expect(screen.getByTestId("overlay-answer-text")).toHaveTextContent("First answer.");
+    await user.click(screen.getByRole("button", { name: "Terbaru" }));
+    expect(screen.getByTestId("overlay-answer-text")).toHaveTextContent("Second answer.");
+  });
+
+  it("shows an answer you asked for right away, even while you speak", async () => {
+    mockCommands(overlayBase({ getSessionStatus: () => live, getSessionTranscript: () => [] }));
+    render(<OverlayApp />);
+    await screen.findByRole("switch", { name: "Otomatis" });
+
+    await emitAnswer(answerState({ id: "a1", revision: 1, text: "First answer.", phase: "Complete" }));
+    await speak();
+    await act(async () => {
+      await events.shortcutTriggeredEvent.emit({ action: "TriggerAnswer", accelerator: "x", timestamp_ms: null });
+    });
+    await emitAnswer(answerState({ id: "a2", revision: 1, text: "Asked for." }));
+    expect(screen.getByTestId("overlay-answer-text")).toHaveTextContent("Asked for.");
+  });
+
+  it("switches automatic replies during a session", async () => {
+    const set = vi.fn(({ enabled }: { enabled: boolean }) => ({ ...live, auto_answer: enabled }));
+    mockCommands(overlayBase({ getSessionStatus: () => live, getSessionTranscript: () => [], setAutoAnswer: set }));
+    const user = userEvent.setup();
+    render(<OverlayApp />);
+
+    const toggle = await screen.findByRole("switch", { name: "Otomatis" });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).not.toBeChecked());
+    expect(set).toHaveBeenCalledWith({ enabled: false });
+  });
+
+  it("explains a known failure and keeps the raw detail", async () => {
+    mockCommands(
+      overlayBase({
+        getAnswerState: () => answerState({ revision: 2, phase: "Failed", error: "No interviewer speech has been transcribed yet." }),
+      }),
+    );
+    render(<OverlayApp />);
+    expect(await screen.findByTestId("overlay-answer-error")).toHaveTextContent("Belum ada pertanyaan terdengar.");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("localizes the panel in English", async () => {

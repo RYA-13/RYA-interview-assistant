@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Eye,
-  EyeOff,
-  GripHorizontal,
-  Mic,
+  ChevronLeft,
+  GripVertical,
+  MessagesSquare,
+  Minus,
   MousePointerClick,
-  Radio,
   Shield,
   ShieldAlert,
-  Volume2,
 } from "lucide-react";
 
 import {
@@ -19,15 +17,17 @@ import {
   type SessionStatus_Serialize,
   type ShortcutAction,
   type ShortcutBindingStatus_Serialize,
-  type ShortcutTriggeredEvent,
   type SpeakerRole,
-  type SystemAudioLevelEvent,
   type TranscriptTurn,
 } from "../bindings";
+import { Switch } from "../ui/Switch";
+import { isTerminalPhase } from "../utils/answerState";
 import { formatIpcError } from "../utils/error";
 import { formatAccelerator } from "../utils/shortcutDisplay";
-import { AnswerPanel } from "./AnswerPanel";
+import { AnswerProblem, AnswerScriptView, WaitingView } from "./AnswerView";
+import { permissionsMissing, useAnswerContext } from "./useAnswerContext";
 import { useAnswerStream } from "./useAnswerStream";
+import { useHeldAnswer } from "./useHeldAnswer";
 
 const INITIAL_OVERLAY_STATE: OverlayState = {
   visible: true,
@@ -36,8 +36,8 @@ const INITIAL_OVERLAY_STATE: OverlayState = {
   always_on_top: true,
   x: 80,
   y: 80,
-  width: 440,
-  height: 300,
+  width: 480,
+  height: 460,
 };
 
 const INITIAL_SESSION_STATUS: SessionStatus_Serialize = {
@@ -48,6 +48,8 @@ const INITIAL_SESSION_STATUS: SessionStatus_Serialize = {
   mic_connection: "Stopped",
   system_connection: "Stopped",
   error: null,
+  auto_answer: false,
+  answer_language: null,
 };
 
 function findShortcutBinding(
@@ -62,32 +64,22 @@ function findShortcutBinding(
   };
 }
 
-/** Makes a stream that is not healthy stand out from the quiet grey of a working one. */
-function connectionTone(state: SessionStatus_Serialize["mic_connection"]): string {
-  if (state === "Error") return "text-rose-300";
-  if (state === "Reconnecting" || state === "Connecting") return "text-amber-300";
-  return "text-slate-400";
-}
-
 export function OverlayApp() {
   const { t } = useTranslation();
   const [overlayState, setOverlayState] = useState<OverlayState>(INITIAL_OVERLAY_STATE);
   const [overlayVerified, setOverlayVerified] = useState(false);
   const [shortcuts, setShortcuts] = useState<ShortcutBindingStatus_Serialize[]>([]);
-  const [lastShortcut, setLastShortcut] = useState<ShortcutTriggeredEvent | null>(null);
-  const [audioLevel, setAudioLevel] = useState<SystemAudioLevelEvent | null>(null);
-  const [audioCapturing, setAudioCapturing] = useState(false);
   const [sessionStatus, setSessionStatus] = useState<SessionStatus_Serialize>(INITIAL_SESSION_STATUS);
   const [turns, setTurns] = useState<TranscriptTurn[]>([]);
-  const [partials, setPartials] = useState<Record<SpeakerRole, string>>({
-    You: "",
-    Interviewer: "",
-  });
+  const [partials, setPartials] = useState<Record<SpeakerRole, string>>({ You: "", Interviewer: "" });
   const [busyKeys, setBusyKeys] = useState<Set<string>>(() => new Set());
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showTranscript, setShowTranscript] = useState(false);
 
-  const answer = useAnswerStream();
-  const startAnswer = answer.start;
+  const held = useHeldAnswer();
+  const answer = useAnswerStream(held.accept);
+  const { markManual, markSpeech } = held;
+  const context = useAnswerContext(`${sessionStatus.phase}:${sessionStatus.session_id ?? ""}`);
 
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
   const activeSessionIdRef = useRef<string | null>(null);
@@ -97,8 +89,8 @@ export function OverlayApp() {
   }, [sessionStatus.session_id]);
 
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView?.({ behavior: "smooth" });
-  }, [turns.length, partials.Interviewer, partials.You]);
+    transcriptEndRef.current?.scrollIntoView?.({ block: "end" });
+  }, [turns.length, partials.Interviewer, partials.You, showTranscript]);
 
   useEffect(() => {
     let active = true;
@@ -119,17 +111,15 @@ export function OverlayApp() {
 
     const loadInitial = async () => {
       try {
-        const [state, bindings, audioStatus, currentSession] = await Promise.all([
+        const [state, bindings, currentSession] = await Promise.all([
           commands.getOverlayState(),
           commands.getShortcutBindings(),
-          commands.getSystemAudioSpikeStatus(),
           commands.getSessionStatus(),
         ]);
         if (!active) return;
         setOverlayState(state);
         setOverlayVerified(true);
         setShortcuts(bindings);
-        setAudioCapturing(audioStatus.capturing);
         setSessionStatus(currentSession);
 
         if (currentSession.session_id) {
@@ -154,27 +144,13 @@ export function OverlayApp() {
     );
     void subscribe(
       events.shortcutTriggeredEvent.listen((event) => {
-        if (!active) return;
-        setLastShortcut(event.payload);
-        // The backend starts the answer itself on this shortcut; the overlay only mirrors its state.
+        // The backend starts the answer itself; this only marks it as asked for by hand.
+        if (active && event.payload.action === "TriggerAnswer") markManual();
       }),
     );
     void subscribe(
       events.shortcutBindingsEvent.listen((event) => {
         if (active) setShortcuts(event.payload);
-      }),
-    );
-    void subscribe(
-      events.systemAudioStateEvent.listen((event) => {
-        if (active) {
-          setAudioCapturing(event.payload.capturing);
-          if (!event.payload.capturing) setAudioLevel(null);
-        }
-      }),
-    );
-    void subscribe(
-      events.systemAudioLevelEvent.listen((event) => {
-        if (active) setAudioLevel(event.payload);
       }),
     );
     void subscribe(
@@ -194,6 +170,7 @@ export function OverlayApp() {
     void subscribe(
       events.transcriptPartialEvent.listen((event) => {
         if (!active) return;
+        if (event.payload.speaker === "You" && event.payload.text) markSpeech();
         setPartials((prev) => ({
           ...prev,
           [event.payload.speaker]: event.payload.text,
@@ -216,7 +193,7 @@ export function OverlayApp() {
         unlisten();
       }
     };
-  }, [startAnswer]);
+  }, [markManual, markSpeech]);
 
   const runOverlayAction = async (key: string, fn: () => Promise<OverlayState>) => {
     setBusyKeys((prev) => new Set(prev).add(key));
@@ -236,296 +213,315 @@ export function OverlayApp() {
     }
   };
 
-  const hideShortcut = findShortcutBinding(shortcuts, "ToggleOverlay", "CommandOrControl+Backslash");
-  const clickThroughShortcut = findShortcutBinding(
-    shortcuts,
-    "ToggleClickThrough",
-    "CommandOrControl+Shift+I",
-  );
-  const stealthShortcut = findShortcutBinding(
-    shortcuts,
-    "ToggleContentProtection",
-    "CommandOrControl+Shift+H",
-  );
+  const setAutoAnswer = async (enabled: boolean) => {
+    try {
+      setErrorMessage(null);
+      setSessionStatus(await commands.setAutoAnswer(enabled));
+    } catch (err) {
+      setErrorMessage(formatIpcError(err));
+    }
+  };
+
+  const ask = (retry: boolean) => {
+    markManual();
+    setShowTranscript(false);
+    void answer.start(retry);
+  };
+
+  const clickThroughShortcut = findShortcutBinding(shortcuts, "ToggleClickThrough", "CommandOrControl+Shift+I");
   const answerShortcut = findShortcutBinding(shortcuts, "TriggerAnswer", "CommandOrControl+Shift+1");
 
-  const dbValue = audioLevel?.db ?? -60;
-  const meterPercent = Math.min(100, Math.max(0, ((dbValue + 60) / 60) * 100));
+  const shown = held.shown;
+  const phase = answer.state?.phase ?? "Idle";
+  const shownPhase = shown?.phase ?? "Idle";
+  const streaming = phase === "Streaming";
+  const starting = answer.pending === "start" && !streaming;
   const sessionActive = sessionStatus.phase !== "Idle";
-  const hasTranscriptContent =
-    turns.length > 0 || partials.Interviewer.length > 0 || partials.You.length > 0;
+  const needsPermission = !sessionActive && permissionsMissing(context.permissions);
+  const connecting = [sessionStatus.mic_connection, sessionStatus.system_connection].some(
+    (state) => state === "Connecting" || state === "Reconnecting",
+  );
+  const hasTranscript = turns.length > 0 || partials.Interviewer !== "" || partials.You !== "";
+  const hasText = (shown?.text.length ?? 0) > 0;
+  const hasAnswer = hasText || shownPhase === "Streaming";
+  const failure = shownPhase === "Failed" ? (shown?.error ?? t("answer.unknownError")) : null;
+  const transcriptVisible = showTranscript || (!hasAnswer && !failure);
+
+  const state = needsPermission
+    ? "noPermission"
+    : !sessionActive
+      ? "standby"
+      : sessionStatus.phase === "Starting" || connecting
+        ? "connecting"
+        : sessionStatus.phase === "Stopping"
+          ? "stopping"
+          : streaming
+            ? answer.state?.text ? "writing" : "composing"
+            : "listening";
+  const problem = state === "noPermission" || sessionStatus.error !== null;
+
+  const protection = !overlayVerified
+    ? t("overlay.protectionUnverified")
+    : overlayState.content_protected
+      ? t("overlay.protectionOn")
+      : t("overlay.protectionOff");
+  const exposed = overlayVerified && !overlayState.content_protected;
 
   return (
     <div className="h-screen w-screen bg-transparent p-2.5">
       <div
         data-testid="overlay-hud"
-        className={`flex h-full w-full flex-col justify-between rounded-2xl border bg-slate-950/90 text-slate-100 shadow-2xl backdrop-blur-xl transition-all ${
-          !overlayVerified
-            ? "border-slate-600/60"
-            : overlayState.content_protected
-              ? "border-emerald-500/40"
-              : "border-amber-400/80 ring-1 ring-amber-400/40"
-        } ${overlayState.click_through ? "pointer-events-none opacity-80" : ""}`}
+        className={`flex h-full w-full flex-col overflow-hidden rounded-window border bg-overlay text-sm text-ink max-[420px]:[--opener-bump:2px] ${
+          exposed ? "border-warn" : "border-line"
+        } ${overlayState.click_through ? "pointer-events-none" : ""}`}
       >
-        {/* Draggable header bar */}
-        <div
+        <header
           data-tauri-drag-region
-          className="flex items-center justify-between gap-2 border-b border-slate-800/80 px-3 py-2 cursor-grab active:cursor-grabbing"
+          className="flex h-9 shrink-0 cursor-grab items-center gap-2 border-b border-line pr-1.5 pl-2 active:cursor-grabbing max-[420px]:gap-1"
         >
-          <div data-tauri-drag-region className="flex items-center gap-2 min-w-0">
-            <GripHorizontal className="pointer-events-none h-3.5 w-3.5 shrink-0 text-slate-500" />
-            <span className="pointer-events-none rounded bg-indigo-500/20 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-indigo-300">
-              {t("overlay.brand")}
-            </span>
+          <GripVertical className="pointer-events-none h-3.5 w-3.5 shrink-0 text-subtle" aria-hidden="true" />
+          <span
+            data-testid="overlay-state"
+            data-tauri-drag-region
+            className="flex min-w-0 items-center gap-1.5 text-xs font-semibold"
+          >
             <span
-              data-testid="overlay-stealth-pill"
-              className={`pointer-events-none inline-flex items-center gap-1 truncate rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                !overlayVerified
-                  ? "bg-slate-800 text-slate-300 border border-slate-600/50"
-                  : overlayState.content_protected
-                    ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                    : "bg-amber-500/20 text-amber-200 border border-amber-400/40"
-              }`}
-            >
-              {!overlayVerified ? (
-                <span>{t("overlay.stealthUnverified")}</span>
-              ) : overlayState.content_protected ? (
-                <>
-                  <Shield className="h-3 w-3 shrink-0" />
-                  <span>{t("overlay.stealthProtected")}</span>
-                </>
-              ) : (
-                <>
-                  <ShieldAlert className="h-3 w-3 shrink-0" />
-                  <span>{t("overlay.stealthVisible")}</span>
-                </>
-              )}
-            </span>
-          </div>
+              aria-hidden="true"
+              className={
+                problem
+                  ? "h-2 w-2 shrink-0 rounded-full bg-bad"
+                  : streaming
+                    ? "live-dot bg-accent"
+                    : sessionActive
+                      ? "live-dot"
+                      : "h-2 w-2 shrink-0 rounded-full bg-strong"
+              }
+            />
+            <span className="truncate">{t(`overlay.state.${state}`)}</span>
+          </span>
+          <span data-testid="overlay-stealth-pill" className="sr-only">
+            {protection}
+          </span>
+          <span className="ml-auto" />
 
-          {!overlayState.click_through && (
-            <div
-              className="flex items-center gap-1"
-              onMouseDown={(event) => event.stopPropagation()}
-            >
+          {overlayState.click_through ? (
+            <span data-testid="overlay-clickthrough-banner" className="truncate pr-1 text-xs text-accent">
+              {clickThroughShortcut.registered
+                ? t("overlay.clickThrough", { shortcut: clickThroughShortcut.label })
+                : t("overlay.clickThroughNoShortcut")}
+            </span>
+          ) : (
+            <div className="flex items-center gap-0.5" onMouseDown={(event) => event.stopPropagation()}>
+              {sessionStatus.phase === "Active" && (
+                <Switch
+                  label={t("overlay.auto")}
+                  checked={sessionStatus.auto_answer}
+                  onChange={(enabled) => void setAutoAnswer(enabled)}
+                  className="mr-1"
+                />
+              )}
               <button
                 type="button"
-                disabled={busyKeys.has("stealth")}
-                onClick={() =>
-                  void runOverlayAction("stealth", commands.toggleOverlayContentProtected)
-                }
-                title={t("overlay.toggleStealthTooltip")}
-                aria-label={t("overlay.toggleStealthTooltip")}
-                className="rounded-md p-1 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-50 transition-colors"
+                className="icon-btn"
+                disabled={busyKeys.has("protect")}
+                onClick={() => void runOverlayAction("protect", commands.toggleOverlayContentProtected)}
+                title={`${protection}. ${t("overlay.toggleProtection")}`}
+                aria-label={t("overlay.toggleProtection")}
               >
-                {overlayState.content_protected ? (
-                  <Eye className="h-3.5 w-3.5 text-emerald-300" />
+                {exposed ? (
+                  <ShieldAlert className="h-4 w-4 text-warn" />
                 ) : (
-                  <EyeOff className="h-3.5 w-3.5 text-amber-300" />
+                  <Shield className="h-4 w-4" />
                 )}
               </button>
               <button
                 type="button"
+                className="icon-btn"
                 disabled={busyKeys.has("clickThrough")}
-                onClick={() =>
-                  void runOverlayAction("clickThrough", commands.toggleOverlayClickThrough)
-                }
+                onClick={() => void runOverlayAction("clickThrough", commands.toggleOverlayClickThrough)}
                 title={t("overlay.toggleClickThroughTooltip")}
                 aria-label={t("overlay.toggleClickThroughTooltip")}
-                className="rounded-md p-1 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-50 transition-colors"
               >
-                <MousePointerClick className="h-3.5 w-3.5" />
+                <MousePointerClick className="h-4 w-4" />
               </button>
               <button
                 type="button"
+                className="icon-btn"
                 disabled={busyKeys.has("hide")}
-                onClick={() =>
-                  void runOverlayAction("hide", () => commands.setOverlayVisible(false))
-                }
+                onClick={() => void runOverlayAction("hide", () => commands.setOverlayVisible(false))}
                 title={t("overlay.hideTooltip")}
                 aria-label={t("overlay.hideTooltip")}
-                className="rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-50 transition-colors"
               >
-                ✕
+                <Minus className="h-4 w-4" />
               </button>
             </div>
           )}
-        </div>
+        </header>
 
-        {/* Click-through active banner */}
-        {overlayState.click_through && (
-          <div
-            data-testid="overlay-clickthrough-banner"
-            className="mx-3 mt-2 flex items-center justify-between gap-2 rounded-lg border border-sky-500/30 bg-sky-500/15 px-2.5 py-1 text-[11px] text-sky-200"
-          >
-            <span className="inline-flex items-center gap-1 font-medium">
-              <MousePointerClick className="h-3 w-3" />
-              {t("overlay.clickThroughActive")}
-            </span>
-            <span className="text-sky-300/90">
-              {clickThroughShortcut.registered
-                ? t("overlay.clickThroughHint", { shortcut: clickThroughShortcut.label })
-                : t("overlay.clickThroughNoShortcut")}
-            </span>
-          </div>
+        {(exposed || !overlayVerified) && (
+          <p className={`shrink-0 px-4 py-1 text-xs font-semibold ${exposed ? "bg-warn/12 text-warn" : "text-subtle"}`}>
+            {protection}
+          </p>
         )}
 
-        {/* Main body */}
-        <div className="flex flex-1 flex-col gap-2 px-3.5 py-2.5 min-h-0">
-          {/* Status bar for session or Spike 2 */}
-          <div className="flex items-center justify-between gap-2 text-[11px]">
-            {sessionActive ? (
-              <div className="flex items-center gap-2 text-slate-300">
-                <span className="inline-flex items-center gap-1 text-emerald-300">
-                  <Radio className="h-3 w-3 animate-pulse" />
-                  {t("overlay.liveListening")}
-                </span>
-                <span className={`inline-flex items-center gap-1 ${connectionTone(sessionStatus.mic_connection)}`}>
-                  <Mic className="h-3 w-3 text-indigo-300" />
-                  {t(`session.conn.${sessionStatus.mic_connection}`)}
-                </span>
-              </div>
-            ) : (
-              <p className="text-xs font-medium text-slate-100">{t("overlay.readyTitle")}</p>
-            )}
+        {/* The overlay is the only window watched during a live session, so backend errors
+            (a stream that stopped, a permission, a lost connection) must show up here. */}
+        {sessionStatus.error && (
+          <p role="alert" data-testid="overlay-session-error" className="shrink-0 bg-bad/12 px-4 py-1.5 text-xs">
+            {sessionStatus.error}
+          </p>
+        )}
+        {errorMessage && <p className="shrink-0 bg-bad/12 px-4 py-1.5 text-xs">{errorMessage}</p>}
 
-            <div className={`flex items-center gap-1.5 text-[11px] ${sessionActive ? connectionTone(sessionStatus.system_connection) : "text-slate-400"}`}>
-              <Volume2
-                className={`h-3.5 w-3.5 ${
-                  audioCapturing || sessionActive ? "text-emerald-400" : "text-slate-500"
-                }`}
-              />
-              <span>
-                {audioCapturing
-                  ? t("overlay.audioActive")
-                  : sessionActive
-                    ? t(`session.conn.${sessionStatus.system_connection}`)
-                    : t("overlay.audioIdle")}
-              </span>
-            </div>
-          </div>
-
-          {/* The overlay is the only window watched during a live session, so backend errors
-              (a stream that stopped, a permission, a lost connection) must show up here. */}
-          {sessionStatus.error && (
-            <div
-              role="alert"
-              data-testid="overlay-session-error"
-              className="rounded-md border border-rose-500/40 bg-rose-500/15 px-2 py-1 text-[11px] text-rose-200"
+        <section
+          data-testid="overlay-answer-panel"
+          aria-label={t("answer.title")}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          {shown?.question && (hasText || shownPhase !== "Streaming") && !showTranscript && (
+            <p
+              data-testid="overlay-answer-question"
+              title={shown.question}
+              className="line-clamp-2 shrink-0 select-text px-4 pt-2 text-[13px] leading-[18px] text-muted max-[420px]:line-clamp-1"
             >
-              {sessionStatus.error}
-            </div>
-          )}
-
-          {audioCapturing && (
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-              <div
-                className="h-full rounded-full bg-emerald-400 transition-all duration-75"
-                style={{ width: `${meterPercent}%` }}
-              />
-            </div>
-          )}
-
-          {/* Live Transcript Scroll Area */}
-          {hasTranscriptContent ? (
-            <div
-              data-testid="overlay-transcript-feed"
-              className="flex-[2] min-h-0 overflow-y-auto select-text space-y-1.5 pr-1 text-xs"
-            >
-              {turns.slice(-12).map((turn) => (
-                <div key={turn.id} className="leading-snug">
-                  <span
-                    className={`mr-1.5 inline-block rounded px-1.5 py-0.2 text-[10px] font-semibold ${
-                      turn.speaker === "Interviewer"
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : "bg-indigo-500/20 text-indigo-300"
-                    }`}
-                  >
-                    {turn.speaker === "Interviewer"
-                      ? t("overlay.sysShort")
-                      : t("overlay.micShort")}
-                  </span>
-                  <span className="text-slate-100">{turn.text}</span>
-                </div>
-              ))}
-
-              {partials.Interviewer && (
-                <div className="leading-snug text-emerald-200/80 italic">
-                  <span className="mr-1.5 inline-block rounded bg-emerald-500/15 px-1.5 py-0.2 text-[10px] font-semibold not-italic text-emerald-300">
-                    {t("overlay.sysShort")} · {t("overlay.interimBadge")}
-                  </span>
-                  <span>{partials.Interviewer}</span>
-                </div>
-              )}
-
-              {partials.You && (
-                <div className="leading-snug text-indigo-200/80 italic">
-                  <span className="mr-1.5 inline-block rounded bg-indigo-500/15 px-1.5 py-0.2 text-[10px] font-semibold not-italic text-indigo-300">
-                    {t("overlay.micShort")} · {t("overlay.interimBadge")}
-                  </span>
-                  <span>{partials.You}</span>
-                </div>
-              )}
-
-              <div ref={transcriptEndRef} />
-            </div>
-          ) : (
-            <p className="text-xs leading-relaxed text-slate-400">
-              {sessionActive ? t("overlay.liveListening") : t("overlay.liveTranscriptEmpty")}
+              <span className="mr-1 font-semibold text-subtle">{t("overlay.asked")}</span>
+              {shown.question}
             </p>
           )}
 
-          <AnswerPanel
-            state={answer.state}
-            pending={answer.pending}
-            commandError={answer.commandError}
-            shortcutLabel={answerShortcut.label}
-            onAnswer={() => void answer.start(false)}
-            onRetry={() => void answer.start(true)}
-            onCancel={() => void answer.cancel()}
-          />
+          {!showTranscript && failure && <AnswerProblem message={failure} testId="overlay-answer-error" />}
+          {answer.commandError && (
+            <AnswerProblem message={answer.commandError} testId="overlay-answer-command-error" />
+          )}
 
-          {lastShortcut && (
-            <div
-              data-testid="overlay-last-shortcut"
-              className="inline-flex w-fit items-center gap-1.5 rounded-md border border-indigo-500/30 bg-indigo-500/15 px-2 py-0.5 text-[11px] text-indigo-200"
-            >
-              <span className="text-indigo-300/80">{t("overlay.lastShortcutLabel")}:</span>
-              <span className="font-medium">
-                {t(`shortcuts.actions.${lastShortcut.action}`)}
+          {!showTranscript && shown && hasText && <AnswerScriptView answer={shown} size={context.size} />}
+          {!showTranscript && shown && !hasText && shownPhase === "Streaming" && (
+            <WaitingView
+              question={shown.question}
+              provider={context.settings?.provider ?? null}
+              language={sessionStatus.answer_language ?? context.settings?.language ?? "En"}
+            />
+          )}
+          {!showTranscript && shownPhase === "Cancelled" && (
+            <p className="shrink-0 px-4 pb-1 text-xs text-warn">{t("answer.cancelledNote")}</p>
+          )}
+
+          {transcriptVisible &&
+            (hasTranscript ? (
+              <div
+                data-testid="overlay-transcript-feed"
+                className="min-h-0 flex-1 select-text space-y-2 overflow-y-auto px-4 py-2 text-sm"
+              >
+                {turns.slice(-12).map((turn) => (
+                  <p key={turn.id}>
+                    <span className={`mr-1.5 text-xs font-semibold ${turn.speaker === "You" ? "text-accent" : "text-subtle"}`}>
+                      {turn.speaker === "You" ? t("overlay.micShort") : t("overlay.sysShort")}
+                    </span>
+                    {turn.text}
+                  </p>
+                ))}
+                {(["Interviewer", "You"] as const).map((speaker) =>
+                  partials[speaker] ? (
+                    <p key={speaker} className="text-muted italic">
+                      <span className="mr-1.5 text-xs font-semibold not-italic text-subtle">
+                        {speaker === "You" ? t("overlay.micShort") : t("overlay.sysShort")}
+                      </span>
+                      {partials[speaker]}
+                    </p>
+                  ) : null,
+                )}
+                <div ref={transcriptEndRef} />
+              </div>
+            ) : !failure && !answer.commandError ? (
+              <p className="min-h-0 flex-1 px-4 pt-3 font-serif text-[17px] leading-6 text-muted">
+                {needsPermission
+                  ? t("overlay.permissionHint")
+                  : sessionActive
+                    ? t("overlay.waitingQuestion", { shortcut: answerShortcut.label })
+                    : t("overlay.standbyHint", { shortcut: answerShortcut.label })}
+              </p>
+            ) : null)}
+          {!transcriptVisible && !hasAnswer && <div className="flex-1" />}
+
+          {held.waiting && (
+            <div className="flex shrink-0 items-center gap-2 border-t border-line bg-accent/12 py-1 pr-2 pl-4 text-xs">
+              <span className="min-w-0 flex-1 truncate">
+                {t("overlay.newQuestion", { question: held.waiting.question })}
               </span>
-              <kbd className="rounded bg-slate-900/80 px-1 py-0.2 font-mono text-[10px]">
-                {formatAccelerator(lastShortcut.accelerator)}
-              </kbd>
+              <button type="button" className="btn min-h-6" onClick={held.showLatest}>
+                {t("overlay.view")}
+              </button>
             </div>
           )}
 
-          {errorMessage && (
-            <div className="rounded-md border border-rose-500/40 bg-rose-500/15 px-2 py-1 text-[11px] text-rose-200">
-              {errorMessage}
-            </div>
-          )}
-        </div>
-
-        {/* Shortcut cheat-sheet footer */}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-800/80 px-3 py-1.5 text-[10px] text-slate-400">
-          <span>
-            <kbd className="font-mono text-slate-200">{hideShortcut.label}</kbd>{" "}
-            {t("overlay.footerHide")}
-          </span>
-          <span>
-            <kbd className="font-mono text-slate-200">{clickThroughShortcut.label}</kbd>{" "}
-            {t("overlay.footerGhost")}
-          </span>
-          <span>
-            <kbd className="font-mono text-slate-200">{stealthShortcut.label}</kbd>{" "}
-            {t("overlay.footerStealth")}
-          </span>
-          <span>
-            <kbd className="font-mono text-slate-200">{answerShortcut.label}</kbd>{" "}
-            {t("overlay.footerAnswer")}
-          </span>
-        </div>
+          <div className="flex h-11 shrink-0 items-center gap-1 border-t border-line px-2">
+            {held.hasOlder && (
+              <button
+                type="button"
+                className="btn btn-quiet min-h-7"
+                onClick={held.showOlder}
+                aria-label={t("overlay.previous")}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                <span className="max-[420px]:hidden">{t("overlay.previous")}</span>
+              </button>
+            )}
+            {!held.isLatest && !held.waiting && (
+              <button type="button" className="btn btn-quiet min-h-7" onClick={held.showLatest}>
+                {t("overlay.latest")}
+              </button>
+            )}
+            {hasTranscript && (hasAnswer || failure) && (
+              <button
+                type="button"
+                className={`icon-btn ${showTranscript ? "bg-raised text-ink" : ""}`}
+                aria-pressed={showTranscript}
+                aria-label={t("overlay.transcript")}
+                title={t("overlay.transcript")}
+                onClick={() => setShowTranscript((value) => !value)}
+              >
+                <MessagesSquare className="h-4 w-4" />
+              </button>
+            )}
+            <span role="status" data-testid="overlay-answer-phase" className="truncate px-1 text-xs text-subtle">
+              {starting ? t("answer.starting") : t(`answer.phase.${shownPhase}`)}
+            </span>
+            <span className="ml-auto" />
+            {streaming ? (
+              <button
+                type="button"
+                className="btn min-h-7"
+                disabled={answer.pending === "cancel"}
+                onClick={() => void answer.cancel()}
+              >
+                {t("answer.cancel")}
+              </button>
+            ) : (
+              <>
+                {held.isLatest && isTerminalPhase(shownPhase) && shown?.question ? (
+                  <button
+                    type="button"
+                    className="btn min-h-7"
+                    disabled={answer.pending !== null}
+                    onClick={() => ask(true)}
+                    title={t("answer.retryHint")}
+                  >
+                    {t("answer.retry")}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="btn btn-primary min-h-7"
+                  disabled={answer.pending !== null}
+                  onClick={() => ask(false)}
+                >
+                  {t("answer.answer")}
+                  <kbd className="font-mono text-xs">{answerShortcut.label}</kbd>
+                </button>
+              </>
+            )}
+          </div>
+        </section>
       </div>
     </div>
   );

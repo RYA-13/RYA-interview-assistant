@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyRound, LogIn, LogOut, UserRound } from "lucide-react";
 
 import {
   commands,
@@ -20,11 +19,6 @@ const KEY_PROVIDERS: readonly AnswerProvider[] = ["OpenAi", "Anthropic", "Gemini
 export function isKeyProvider(provider: AnswerProvider): provider is KeyProvider & AnswerProvider {
   return KEY_PROVIDERS.includes(provider);
 }
-
-const inputClass =
-  "min-w-64 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none";
-const buttonClass =
-  "rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50";
 
 function useBusySet() {
   const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
@@ -48,18 +42,24 @@ function useBusySet() {
 /** Credentials for the provider currently chosen in the settings form. */
 export function ProviderCredentials({ provider }: { provider: AnswerProvider }) {
   return isKeyProvider(provider) ? (
-    <ApiKeyCard key={provider} provider={provider} />
+    <ApiKeyRow key={provider} provider={provider} />
   ) : (
-    <AccountCard key={provider} provider={provider as AccountProvider} />
+    <AccountRow key={provider} provider={provider as AccountProvider} />
   );
 }
 
-function ApiKeyCard({ provider }: { provider: KeyProvider }) {
+/** One stored API key: its status, a way to save a new one, and a confirmed delete. */
+export function ApiKeyRow({ provider, testId = "settings-key-status" }: {
+  provider: ProviderSecretKey;
+  testId?: string;
+}) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<SecretKeyStatus | null>(null);
   const [draft, setDraft] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { busy, run } = useBusySet();
+  const name = t(`settings.providers.${provider}`);
 
   // Keyed by provider in the parent, so a late response for another provider never lands here.
   useEffect(() => {
@@ -93,30 +93,16 @@ function ApiKeyCard({ provider }: { provider: KeyProvider }) {
       async () => {
         setError(null);
         setStatus(await commands.deleteSecretKey(provider));
+        setConfirming(false);
       },
       setError,
     );
 
   return (
-    <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-amber-300" />
-            <h3 className="text-sm font-semibold text-white">
-              {t("settings.key.title", { provider: t(`settings.providers.${provider}`) })}
-            </h3>
-          </div>
-          <p className="text-xs text-slate-400">{t(`settings.key.hint.${provider}`)}</p>
-        </div>
-        <span
-          data-testid="settings-key-status"
-          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-            status?.configured
-              ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-              : "border-amber-500/30 bg-amber-500/15 text-amber-300"
-          }`}
-        >
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className="field-label mb-0">{t("settings.key.title", { provider: name })}</span>
+        <span data-testid={testId} className={`text-xs ${status?.configured ? "text-ok" : "text-warn"}`}>
           {status === null
             ? t("settings.key.checking")
             : status.source === "Keychain"
@@ -133,40 +119,44 @@ function ApiKeyCard({ provider }: { provider: KeyProvider }) {
           autoComplete="off"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          aria-label={t("settings.key.inputLabel", { provider: t(`settings.providers.${provider}`) })}
+          aria-label={t("settings.key.inputLabel", { provider: name })}
           placeholder={t("settings.key.placeholder")}
-          className={inputClass}
+          className="field min-w-56 flex-1"
         />
-        <button
-          type="button"
-          disabled={busy.has("save") || draft.trim().length === 0}
-          onClick={() => void save()}
-          className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
-        >
+        <button type="button" className="btn" disabled={busy.has("save") || draft.trim().length === 0}
+          onClick={() => void save()}>
           {t("settings.key.save")}
         </button>
-        {status?.source === "Keychain" && (
-          <button
-            type="button"
-            disabled={busy.has("delete")}
-            onClick={() => void remove()}
-            className={`${buttonClass} text-rose-300`}
-          >
+        {status?.source === "Keychain" && !confirming && (
+          <button type="button" className="btn btn-quiet btn-danger" onClick={() => setConfirming(true)}>
             {t("settings.key.delete")}
           </button>
         )}
       </div>
 
+      {confirming && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex-1 text-[13px]">{t("settings.key.confirm", { provider: name })}</span>
+          <button type="button" className="btn" autoFocus onClick={() => setConfirming(false)}>
+            {t("workspace.cancel")}
+          </button>
+          <button type="button" className="btn btn-danger" disabled={busy.has("delete")} onClick={() => void remove()}>
+            {t("settings.key.confirmDelete")}
+          </button>
+        </div>
+      )}
+
+      <p className="hint">{t(`settings.key.hint.${provider}`)}</p>
       {error && (
-        <p role="alert" className="text-xs text-rose-300">
+        <p role="alert" className="text-xs text-bad">
           {error}
         </p>
       )}
-    </section>
+    </div>
   );
 }
 
-function AccountCard({ provider }: { provider: AccountProvider }) {
+function AccountRow({ provider }: { provider: AccountProvider }) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<AccountStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -213,72 +203,45 @@ function AccountCard({ provider }: { provider: AccountProvider }) {
   const available = status?.available === true;
 
   return (
-    <section
-      aria-labelledby="settings-account-title"
-      className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <UserRound className="h-4 w-4 text-sky-300" />
-            <h3 id="settings-account-title" className="text-sm font-semibold text-white">
-              {t("settings.account.title", { provider: name })}
-            </h3>
-          </div>
-          <p className="text-xs text-slate-400">{t("settings.account.managedByCli", { provider: name })}</p>
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2 border-y border-line py-2">
+        <div className="min-w-40 flex-1">
+          <h3 className="font-medium">{t("settings.account.title", { provider: name })}</h3>
+          <span data-testid="settings-account-status" className={`text-xs ${signedIn ? "text-ok" : "text-warn"}`}>
+            {status === null
+              ? t("settings.account.checking")
+              : !status.available
+                ? t("settings.account.unavailable")
+                : signedIn
+                  ? t("settings.account.signedIn")
+                  : t("settings.account.signedOut")}
+          </span>
         </div>
-        <span
-          data-testid="settings-account-status"
-          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-            signedIn
-              ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-              : "border-amber-500/30 bg-amber-500/15 text-amber-300"
-          }`}
-        >
-          {status === null
-            ? t("settings.account.checking")
-            : !status.available
-              ? t("settings.account.unavailable")
-              : signedIn
-                ? t("settings.account.signedIn")
-                : t("settings.account.signedOut")}
-        </span>
+        {!confirmingLogout && (
+          <>
+            <button type="button" className="btn" disabled={!available || signedIn || busy.has("login")}
+              onClick={() => void login()}>
+              {busy.has("login") ? t("settings.account.loggingIn") : t("settings.account.login")}
+            </button>
+            {signedIn && (
+              <button type="button" className="btn btn-quiet btn-danger" disabled={busy.has("logout")}
+                onClick={() => setConfirmingLogout(true)}>
+                {t("settings.account.logout")}
+              </button>
+            )}
+          </>
+        )}
       </div>
 
+      <p className="hint">{t("settings.account.managedByCli", { provider: name })}</p>
       {signedIn && (provider === "Codex" || provider === "ClaudeCode") && (
-        <p className="text-xs text-slate-300">{t(`settings.account.note.${provider}`)}</p>
+        <p className="hint">{t(`settings.account.note.${provider}`)}</p>
       )}
-
       {status?.message ? (
-        <p data-testid="settings-account-message" className="text-xs text-slate-300">
+        <p data-testid="settings-account-message" className="text-xs text-muted">
           {status.message}
         </p>
       ) : null}
-
-      {!confirmingLogout && (
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={!available || signedIn || busy.has("login")}
-            onClick={() => void login()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
-          >
-            <LogIn className="h-3.5 w-3.5" />
-            {busy.has("login") ? t("settings.account.loggingIn") : t("settings.account.login")}
-          </button>
-          {signedIn && (
-            <button
-              type="button"
-              disabled={busy.has("logout")}
-              onClick={() => setConfirmingLogout(true)}
-              className={`${buttonClass} inline-flex items-center gap-1.5 text-rose-300`}
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              {t("settings.account.logout")}
-            </button>
-          )}
-        </div>
-      )}
 
       {confirmingLogout && (
         <div
@@ -289,29 +252,20 @@ function AccountCard({ provider }: { provider: AccountProvider }) {
           onKeyDown={(e) => {
             if (e.key === "Escape") setConfirmingLogout(false);
           }}
-          className="space-y-2 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3"
+          className="space-y-2 rounded-panel bg-surface p-3"
         >
-          <h4 id="settings-logout-title" className="text-xs font-semibold text-rose-100">
+          <h4 id="settings-logout-title" className="font-semibold text-bad">
             {t("settings.account.logoutConfirmTitle", { provider: name })}
           </h4>
-          <p id="settings-logout-body" className="text-xs text-rose-100/90">
+          <p id="settings-logout-body" className="text-[13px] text-muted">
             {t("settings.account.logoutConfirmBody", { provider: name })}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setConfirmingLogout(false)}
-              className={buttonClass}
-            >
+            <button type="button" className="btn" autoFocus onClick={() => setConfirmingLogout(false)}>
               {t("settings.account.logoutKeep")}
             </button>
-            <button
-              type="button"
-              disabled={busy.has("logout")}
-              onClick={() => void logout()}
-              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-500 disabled:opacity-50"
-            >
+            <button type="button" className="btn btn-danger" disabled={busy.has("logout")}
+              onClick={() => void logout()}>
               {t("settings.account.logoutConfirm")}
             </button>
           </div>
@@ -319,10 +273,10 @@ function AccountCard({ provider }: { provider: AccountProvider }) {
       )}
 
       {error && (
-        <p role="alert" className="text-xs text-rose-300">
+        <p role="alert" className="text-xs text-bad">
           {error}
         </p>
       )}
-    </section>
+    </div>
   );
 }

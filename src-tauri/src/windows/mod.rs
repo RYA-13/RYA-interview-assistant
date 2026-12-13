@@ -17,8 +17,8 @@ use crate::error::AppError;
 
 pub const OVERLAY_LABEL: &str = "overlay";
 pub const MAIN_LABEL: &str = "main";
-pub const DEFAULT_OVERLAY_WIDTH: u32 = 440;
-pub const DEFAULT_OVERLAY_HEIGHT: u32 = 300;
+pub const DEFAULT_OVERLAY_WIDTH: u32 = 480;
+pub const DEFAULT_OVERLAY_HEIGHT: u32 = 460;
 const OVERLAY_MARGIN_X: i32 = 24;
 const OVERLAY_MARGIN_TOP: i32 = 48;
 const OVERLAY_MARGIN_BOTTOM: i32 = 24;
@@ -262,7 +262,7 @@ pub fn setup_overlay_window(app: &AppHandle) -> Result<(), AppError> {
     )
     .title("RYA Overlay")
     .inner_size(f64::from(initial.width), f64::from(initial.height))
-    .min_inner_size(340.0, 200.0)
+    .min_inner_size(360.0, 280.0)
     .position(f64::from(init_x), f64::from(init_y))
     .transparent(true)
     .decorations(false)

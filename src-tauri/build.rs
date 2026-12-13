@@ -36,6 +36,7 @@ fn main() {
             "test_speaker",
             "research_company",
             "stop_interview_session",
+            "set_auto_answer",
             "get_session_status",
             "get_session_transcript",
             "list_saved_sessions",

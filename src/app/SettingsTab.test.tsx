@@ -3,17 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  mockCommands as registerMocks,
+  mockCommands,
   type AccountStatus,
   type AnswerSettings,
   type SecretKeyStatus,
 } from "../bindings";
 import { setAppLanguage } from "../i18n";
 import { SettingsTab } from "./SettingsTab";
-
-// The speech engine card lives in this tab; tests that do not care about it get a quiet default.
-const mockCommands = (handlers: Parameters<typeof registerMocks>[0]) =>
-  registerMocks({ getSttSettings: () => ({ engine: "ElevenLabs" }), ...handlers });
 
 const DEFAULTS: AnswerSettings = {
   provider: "OpenAi",
@@ -62,8 +58,7 @@ describe("SettingsTab", () => {
 
     await user.type(model, "  gpt-test  ");
     await user.type(screen.getByLabelText("Base URL"), " https://api.groq.com/openai/v1 ");
-    await user.selectOptions(screen.getByLabelText("Answer language"), "Id");
-    await user.selectOptions(screen.getByLabelText("Answer length"), "Detailed");
+    expect(screen.queryByLabelText("Answer language")).not.toBeInTheDocument();
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
 
     await user.click(saveButton);
@@ -73,8 +68,8 @@ describe("SettingsTab", () => {
           provider: "OpenAi",
           model: "gpt-test",
           base_url: "https://api.groq.com/openai/v1",
-          language: "Id",
-          length: "Detailed",
+          language: "Auto",
+          length: "Standard",
         },
       }),
     );
@@ -87,8 +82,8 @@ describe("SettingsTab", () => {
         provider: "OpenAi",
         model: "gpt-test",
         base_url: "https://api.groq.com/openai/v1",
-        language: "Id",
-        length: "Detailed",
+        language: "Auto",
+        length: "Standard",
       });
     });
     expect(model).toHaveValue("  gpt-test  -2");
@@ -190,6 +185,7 @@ describe("SettingsTab", () => {
     await user.selectOptions(screen.getByLabelText("Provider"), "OpenAi");
     await waitFor(() => expect(screen.getByTestId("settings-key-status")).toHaveTextContent("Saved in Keychain"));
     await user.click(screen.getByRole("button", { name: "Delete key" }));
+    await user.click(screen.getByRole("button", { name: "Yes, delete" }));
     await waitFor(() => expect(screen.getByTestId("settings-key-status")).toHaveTextContent("Not configured"));
   });
 
@@ -312,7 +308,7 @@ describe("SettingsTab", () => {
     await setAppLanguage("id");
     mockCommands({ getAnswerSettings: () => DEFAULTS, getSecretKeyStatus: ({ provider }) => NO_KEY(provider) });
     render(<SettingsTab />);
-    expect(await screen.findByLabelText("Bahasa jawaban")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Provider")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Simpan pengaturan" })).toBeDisabled();
   });
 

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { mockCommands, type AppleSpeechStatus } from "../bindings";
+import { mockCommands as registerMocks, type AppleSpeechStatus } from "../bindings";
 import { setAppLanguage } from "../i18n";
 import { SpeechEngineCard } from "./SpeechEngineCard";
 
@@ -12,6 +12,13 @@ const READY: AppleSpeechStatus = {
   on_device: true,
   locale: "id_ID",
 };
+
+// ElevenLabs shows its key below the choice; tests that do not care get a quiet default.
+const mockCommands = (handlers: Parameters<typeof registerMocks>[0]) =>
+  registerMocks({
+    getSecretKeyStatus: ({ provider }) => ({ provider, configured: false, source: "None" }),
+    ...handlers,
+  });
 
 describe("SpeechEngineCard", () => {
   beforeEach(async () => {
@@ -100,12 +107,22 @@ describe("SpeechEngineCard", () => {
     expect(screen.getByRole("radio", { name: /ElevenLabs Scribe/ })).toBeChecked();
   });
 
+  it("manages the ElevenLabs key next to the engine that uses it", async () => {
+    const status = vi.fn(({ provider }) => ({ provider, configured: false, source: "None" as const }));
+    mockCommands({ getSttSettings: () => ({ engine: "ElevenLabs" }), getSecretKeyStatus: status });
+    render(<SpeechEngineCard />);
+
+    expect(await screen.findByLabelText("ElevenLabs API key")).toBeInTheDocument();
+    expect(await screen.findByTestId("elevenlabs-key-status")).toHaveTextContent("Not configured");
+    expect(status).toHaveBeenCalledWith({ provider: "ElevenLabs" });
+  });
+
   it("is localized in Indonesian", async () => {
     await setAppLanguage("id");
     mockCommands({ getSttSettings: () => ({ engine: "ElevenLabs" }) });
     render(<SpeechEngineCard />);
 
-    expect(await screen.findByRole("heading", { name: "Pengenalan suara" })).toBeInTheDocument();
+    expect(await screen.findByRole("radiogroup", { name: "Mesin transkripsi" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Apple Speech/ })).toBeInTheDocument();
   });
 });

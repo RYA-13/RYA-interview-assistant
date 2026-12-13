@@ -32,7 +32,7 @@ export const commands = {
 	saveSecretKey: (provider: ProviderSecretKey, secret: string, options?: InvokeOptions) => __TAURI_INVOKE<SecretKeyStatus>("save_secret_key", { provider, secret }, options),
 	deleteSecretKey: (provider: ProviderSecretKey, options?: InvokeOptions) => __TAURI_INVOKE<SecretKeyStatus>("delete_secret_key", { provider }, options),
 	startInterviewSession: (title: string | null, languageCode: string | null, options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus_Serialize>("start_interview_session", { title, languageCode }, options),
-	startConfiguredSession: (title: string | null, interviewerLanguage: string | null, microphoneLanguage: string | null, microphoneId: string | null, setup: SessionSetup | null, options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus_Serialize>("start_configured_session", { title, interviewerLanguage, microphoneLanguage, microphoneId, setup }, options),
+	startConfiguredSession: (title: string | null, interviewerLanguage: string | null, microphoneLanguage: string | null, microphoneId: string | null, setup: SessionSetup_Deserialize | null, options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus_Serialize>("start_configured_session", { title, interviewerLanguage, microphoneLanguage, microphoneId, setup }, options),
 	listAudioDevices: (options?: InvokeOptions) => __TAURI_INVOKE<AudioDevices>("list_audio_devices", undefined, options),
 	startMicrophoneCheck: (id: string, microphoneId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("start_microphone_check", { id, microphoneId }, options),
 	microphoneCheckReading: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<MicrophoneReading_Serialize | null>("microphone_check_reading", { id }, options),
@@ -40,6 +40,8 @@ export const commands = {
 	testSpeaker: (deviceId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("test_speaker", { deviceId }, options),
 	researchCompany: (company: string, role: string, language: string, options?: InvokeOptions) => __TAURI_INVOKE<CompanyResearch>("research_company", { company, role, language }, options),
 	stopInterviewSession: (options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus_Serialize>("stop_interview_session", undefined, options),
+	/**  Switches automatic replies for the running session. Does nothing when no session is running. */
+	setAutoAnswer: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus_Serialize>("set_auto_answer", { enabled }, options),
 	getSessionStatus: (options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus_Serialize>("get_session_status", undefined, options),
 	getSessionTranscript: (sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<TranscriptTurn[]>("get_session_transcript", { sessionId }, options),
 	listSavedSessions: (options?: InvokeOptions) => __TAURI_INVOKE<SessionSummary_Serialize[]>("list_saved_sessions", undefined, options),
@@ -407,7 +409,9 @@ export type SessionMode = "Interview" | "Client" | "Sales" | "Support" | "Presen
 /**  Lifecycle phase of the active live interview session. */
 export type SessionPhase = "Idle" | "Starting" | "Active" | "Stopping";
 
-export type SessionSetup = {
+export type SessionSetup = SessionSetup_Serialize | SessionSetup_Deserialize;
+
+export type SessionSetup_Deserialize = {
 	mode: SessionMode,
 	company: string,
 	role: string,
@@ -419,6 +423,24 @@ export type SessionSetup = {
 	company_research: string,
 	auto_answer: boolean,
 	auto_translate: boolean,
+	/**  Language to translate into; `None` uses the answer language. */
+	translate_language?: AnswerLanguage | null,
+};
+
+export type SessionSetup_Serialize = {
+	mode: SessionMode,
+	company: string,
+	role: string,
+	answer_language: AnswerLanguage,
+	answer_length: AnswerLength,
+	answer_format: AnswerFormat,
+	custom_instructions: string,
+	answer_bank: string,
+	company_research: string,
+	auto_answer: boolean,
+	auto_translate: boolean,
+	/**  Language to translate into; `None` uses the answer language. */
+	translate_language: AnswerLanguage | null,
 };
 
 export type SessionStateEvent = SessionStateEvent_Serialize | SessionStateEvent_Deserialize;
@@ -439,6 +461,10 @@ export type SessionStatus_Deserialize = {
 	mic_connection: StreamConnectionState,
 	system_connection: StreamConnectionState,
 	error?: string | null,
+	/**  Whether a reply is drafted on its own; can be switched while the session runs. */
+	auto_answer: boolean,
+	/**  Language of the interview, when the session was prepared. */
+	answer_language?: AnswerLanguage | null,
 };
 
 /**  Live session metadata and dual STT connection health broadcast to both windows. */
@@ -450,6 +476,10 @@ export type SessionStatus_Serialize = {
 	mic_connection: StreamConnectionState,
 	system_connection: StreamConnectionState,
 	error: string | null,
+	/**  Whether a reply is drafted on its own; can be switched while the session runs. */
+	auto_answer: boolean,
+	/**  Language of the interview, when the session was prepared. */
+	answer_language: AnswerLanguage | null,
 };
 
 /**  Summary row for a recorded interview session. */
@@ -657,7 +687,7 @@ export type MockCommandHandlers = {
     saveSecretKey: (args: { provider: ProviderSecretKey; secret: string }) => SecretKeyStatus | Promise<SecretKeyStatus>,
     deleteSecretKey: (args: { provider: ProviderSecretKey }) => SecretKeyStatus | Promise<SecretKeyStatus>,
     startInterviewSession: (args: { title: string | null; languageCode: string | null }) => SessionStatus_Serialize | Promise<SessionStatus_Serialize>,
-    startConfiguredSession: (args: { title: string | null; interviewerLanguage: string | null; microphoneLanguage: string | null; microphoneId: string | null; setup: SessionSetup | null }) => SessionStatus_Serialize | Promise<SessionStatus_Serialize>,
+    startConfiguredSession: (args: { title: string | null; interviewerLanguage: string | null; microphoneLanguage: string | null; microphoneId: string | null; setup: SessionSetup_Deserialize | null }) => SessionStatus_Serialize | Promise<SessionStatus_Serialize>,
     listAudioDevices: () => AudioDevices | Promise<AudioDevices>,
     startMicrophoneCheck: (args: { id: string; microphoneId: string | null }) => null | Promise<null>,
     microphoneCheckReading: (args: { id: string }) => MicrophoneReading_Serialize | null | Promise<MicrophoneReading_Serialize | null>,
@@ -665,6 +695,7 @@ export type MockCommandHandlers = {
     testSpeaker: (args: { deviceId: string | null }) => null | Promise<null>,
     researchCompany: (args: { company: string; role: string; language: string }) => CompanyResearch | Promise<CompanyResearch>,
     stopInterviewSession: () => SessionStatus_Serialize | Promise<SessionStatus_Serialize>,
+    setAutoAnswer: (args: { enabled: boolean }) => SessionStatus_Serialize | Promise<SessionStatus_Serialize>,
     getSessionStatus: () => SessionStatus_Serialize | Promise<SessionStatus_Serialize>,
     getSessionTranscript: (args: { sessionId: string }) => TranscriptTurn[] | Promise<TranscriptTurn[]>,
     listSavedSessions: () => SessionSummary_Serialize[] | Promise<SessionSummary_Serialize[]>,
@@ -747,6 +778,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "test_speaker": return mockCommandHandler(mockHandlers.testSpeaker, "test_speaker", args);
             case "research_company": return mockCommandHandler(mockHandlers.researchCompany, "research_company", args);
             case "stop_interview_session": return mockCommandHandler(mockHandlers.stopInterviewSession, "stop_interview_session", args);
+            case "set_auto_answer": return mockCommandHandler(mockHandlers.setAutoAnswer, "set_auto_answer", args);
             case "get_session_status": return mockCommandHandler(mockHandlers.getSessionStatus, "get_session_status", args);
             case "get_session_transcript": return mockCommandHandler(mockHandlers.getSessionTranscript, "get_session_transcript", args);
             case "list_saved_sessions": return mockCommandHandler(mockHandlers.listSavedSessions, "list_saved_sessions", args);

@@ -38,6 +38,7 @@
     "allow-test-speaker",
     "allow-research-company",
     "allow-stop-interview-session",
+    "allow-set-auto-answer",
     "allow-get-session-status",
     "allow-get-session-transcript",
     "allow-list-saved-sessions",

@@ -42,7 +42,7 @@ Build bawaan hanya memakai tanda tangan *ad-hoc* yang berubah di setiap build, s
 
 ### Izin macOS
 
-RYA memeriksa izin sebelum sesi dimulai dan menjelaskannya di dialog **Cek audio & mulai** (tombol langsung ke panel Pengaturan Sistem yang tepat).
+RYA memeriksa izin sebelum sesi dimulai dan menjelaskannya di halaman **Sesi** dan dialog **Cek audio** (tombol langsung ke panel Pengaturan Sistem yang tepat).
 
 | Izin | Dipakai untuk | Catatan |
 |---|---|---|
@@ -52,17 +52,18 @@ RYA memeriksa izin sebelum sesi dimulai dan menjelaskannya di dialog **Cek audio
 
 Kalau Keychain menolak akses (dialog ditolak, keychain terkunci, atau tanda tangan app berubah), RYA tetap memakai API key dari environment bila ada, dan kalau tidak, pesan error menjelaskan cara memperbaikinya.
 
-## Persiapan sesi MVP
+## Alur pakai
 
-Buka **Persiapan sesi** untuk memilih mode, bahasa masing-masing pembicara, dan format jawaban. Di **Konteks & AI**, tambahkan CV (PDF, DOCX, atau TXT), deskripsi lowongan dan bank jawaban (TXT), serta instruksi khusus. Draf sesi tersimpan di perangkat. Aktifkan jawaban atau terjemahan otomatis sesuai kebutuhan.
+Jendela utama punya tiga tujuan: **Sesi**, **Riwayat**, dan **Pengaturan**. Transkrip dan jawaban live hanya tampil di overlay.
+
+1. **Sesi** menampilkan apa yang belum siap (izin, transkripsi, penulis jawaban) beserta cara memperbaikinya.
+2. **Ubah persiapan**: mode, perusahaan, posisi, CV (PDF, DOCX, atau TXT), deskripsi lowongan dan bank jawaban (TXT), riset, instruksi khusus, bahasa wawancara, terjemahan, panjang, format, dan jawaban otomatis (bawaan nyala). CV dan lowongan disimpan di SQLite lokal, sisanya di perangkat.
+3. **Mulai sesi** membuka **Cek audio** (mikrofon dan suara pewawancara), lalu **Mulai**. API key ElevenLabs hanya diperlukan kalau mesin transkripsinya ElevenLabs.
 
 - **Latihan simulasi** berisi tiga skenario per mode untuk dijawab dan ditinjau sendiri. Latihan berjalan tanpa API key.
-- **Cek audio & mulai** membuka pemeriksaan mikrofon dan nada uji speaker. Sesi live memakai mikrofon yang dipilih dan memerlukan API key ElevenLabs. Jawaban serta terjemahan memakai provider AI dari **Pengaturan**.
 - **Riset perusahaan** merangkum sumber web dengan API key OpenAI. Hasil riset dipakai sebagai konteks sesi selama riset aktif dan perusahaan serta posisi masih cocok.
 
 ## Profil kandidat
-
-Di jendela utama, buka **Profil** dan pilih **Impor resume** untuk membaca PDF, DOCX, atau TXT. Anda juga bisa menempelkan teks langsung. Periksa hasil impor, edit teks, lalu tempel deskripsi pekerjaan. Klik **Simpan profil** untuk menyimpan kedua teks di SQLite lokal. Draf tetap tersedia ketika Anda berpindah tab dalam jendela yang sama.
 
 Uji penerimaan berikut membaca PDF lokal dan memeriksa hasilnya setelah database uji dibuka kembali.
 
@@ -77,6 +78,6 @@ RYA_SAMPLE_RESUME="$HOME/Work/final-resume.pdf" cargo test --manifest-path src-t
 | `⌘\` (`CommandOrControl+Backslash`) | Tampilkan / sembunyikan overlay |
 | `⌘⇧I` (`CommandOrControl+Shift+I`) | Toggle mode tembus klik (*click-through*) |
 | `⌘⇧H` (`CommandOrControl+Shift+H`) | Toggle mode sembunyi dari screen share (*content protection*) |
-| `⌘⇧1` (`CommandOrControl+Shift+1`) | Picu jawaban AI (akan terhubung ke LLM di Fase 4) |
+| `⌘⇧1` (`CommandOrControl+Shift+1`) | Minta jawaban AI untuk pertanyaan terakhir |
 | `⌘⇧0` (`CommandOrControl+Shift+0`) | Reset posisi overlay ke kanan atas |
 | `⌘⌥↑ / ↓ / ← / →` | Geser posisi overlay (*nudge*) |

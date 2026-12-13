@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   events,
-  mockCommands,
+  mockCommands as registerMocks,
   type CandidateProfile_Serialize,
   type OverlayDiagnosticReport_Serialize,
   type OverlayState,
@@ -78,8 +78,52 @@ function createIdleSession(): SessionStatus_Serialize {
     mic_connection: "Stopped",
     system_connection: "Stopped",
     error: null,
+    auto_answer: false,
+    answer_language: null,
   };
 }
+
+// Everything the window reads before the user does anything, all in working order.
+function mockCommands(handlers: Parameters<typeof registerMocks>[0] = {}) {
+  registerMocks({
+    getOverlayState: createDefaultOverlayState,
+    getShortcutBindings: createAllShortcuts,
+    getSessionStatus: createIdleSession,
+    listSavedSessions: () => [],
+    getSessionTranscript: () => [],
+    listSessionAnswers: () => [],
+    getPermissionStatus: () => ({
+      screen_recording: "Granted", microphone: "Granted", speech_recognition: "Granted", speech_required: false,
+    }),
+    getSttSettings: () => ({ engine: "ElevenLabs" }),
+    getSecretKeyStatus: ({ provider }) => ({ provider, configured: true, source: "Keychain" }),
+    getAnswerSettings: () => ({
+      provider: "Anthropic", model: "", base_url: "", language: "Auto", length: "Standard",
+    }),
+    getCandidateProfile: createProfile,
+    getProfileLimits: () => ({ max_resume_chars: 60000, max_job_description_chars: 30000, max_resume_file_bytes: 100000 }),
+    listAudioDevices: () => ({
+      inputs: [{ id: "internal-mic", name: "Mikrofon internal" }],
+      outputs: [{ id: "headphones", name: "Headphone USB" }],
+    }),
+    startMicrophoneCheck: () => null,
+    microphoneCheckReading: () => ({ rms: 0.12, error: null }),
+    stopMicrophoneCheck: () => null,
+    startSystemAudioSpike: createDefaultAudioStatus,
+    stopSystemAudioSpike: createDefaultAudioStatus,
+    getSystemAudioSpikeStatus: createDefaultAudioStatus,
+    ...handlers,
+  });
+}
+
+function createProfile(): CandidateProfile_Serialize {
+  return {
+    resume_text: "Engineer", resume_file_name: "cv.pdf", resume_format: "pdf", job_description: "", updated_at_ms: 1,
+  };
+}
+
+const nav = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+  user.click(within(screen.getByRole("navigation", { name: /Menu utama|Main menu/ })).getByRole("button", { name }));
 
 describe("MainApp", () => {
   beforeEach(async () => {
@@ -87,196 +131,187 @@ describe("MainApp", () => {
     await setAppLanguage("id");
   });
 
-  it("manages ElevenLabs Keychain, starts/stops live session, and streams live transcript events", async () => {
-    let keyStatus: SecretKeyStatus = {
-      provider: "ElevenLabs",
-      configured: false,
-      source: "None",
-    };
+  it("prepares, checks audio, starts one session, shows only its status, and ends it after confirming", async () => {
     let sessionStatus = createIdleSession();
     const sessions: SessionSummary_Serialize[] = [];
     const turnsBySession: Record<string, TranscriptTurn[]> = {};
 
-    const saveKeySpy = vi.fn(({ secret }: { secret: string }) => {
-      expect(secret).toBe("xi-test-key");
-      keyStatus = { provider: "ElevenLabs", configured: true, source: "Keychain" };
-      return keyStatus;
-    });
-
     const startSessionSpy = vi.fn(({ title }: { title: string | null }) => {
       sessionStatus = {
+        ...createIdleSession(),
         phase: "Active",
         session_id: "sess-1",
-        title: title ?? "Interview Session",
+        title,
         started_at_ms: 1000,
         mic_connection: "Connected",
         system_connection: "Connected",
-        error: null,
+        auto_answer: true,
       };
       sessions.unshift({
-        id: "sess-1",
-        title: sessionStatus.title!,
-        started_at_ms: 1000,
-        ended_at_ms: null,
-        stt_provider: "elevenlabs",
-        turn_count: 0,
+        id: "sess-1", title: title!, started_at_ms: 1000, ended_at_ms: null,
+        stt_provider: "elevenlabs", turn_count: 0,
       });
       turnsBySession["sess-1"] = [];
       return sessionStatus;
     });
-
     const stopSessionSpy = vi.fn(() => {
       sessionStatus = createIdleSession();
+      sessions[0].ended_at_ms = 2000;
       return sessionStatus;
     });
+    const setAutoSpy = vi.fn(({ enabled }: { enabled: boolean }) => ({ ...sessionStatus, auto_answer: enabled }));
 
     mockCommands({
-      getOverlayState: () => createDefaultOverlayState(),
-      getShortcutBindings: () => createAllShortcuts(),
-      getSystemAudioSpikeStatus: () => createDefaultAudioStatus(),
-      getSecretKeyStatus: () => keyStatus,
-      saveSecretKey: saveKeySpy,
       getSessionStatus: () => sessionStatus,
       listSavedSessions: () => [...sessions],
-      listSessionAnswers: () => [],
       getSessionTranscript: ({ sessionId }) => turnsBySession[sessionId] ?? [],
       startConfiguredSession: startSessionSpy,
-      listAudioDevices: () => ({
-        inputs: [{ id: "internal-mic", name: "Mikrofon internal" }],
-        outputs: [{ id: "headphones", name: "Headphone USB" }],
-      }),
-      startMicrophoneCheck: () => null,
-      microphoneCheckReading: () => ({ rms: 0.12, error: null }),
-      stopMicrophoneCheck: () => null,
-      testSpeaker: ({ deviceId }) => { expect(deviceId).toBe("headphones"); return null; },
-      getAnswerState: () => ({ id: "", session_id: "", question: "", text: "", phase: "Idle", error: null, revision: 0 }),
-      getCandidateProfile: () => ({ resume_text: "", resume_file_name: null, resume_format: null, job_description: "", updated_at_ms: null }),
-      getProfileLimits: () => ({ max_resume_chars: 60000, max_job_description_chars: 30000, max_resume_file_bytes: 100000 }),
       stopInterviewSession: stopSessionSpy,
+      setAutoAnswer: setAutoSpy,
+      testSpeaker: ({ deviceId }) => { expect(deviceId).toBe("headphones"); return null; },
     });
 
     const user = userEvent.setup();
     render(<MainApp />);
+    expect(await screen.findByRole("heading", { name: "Siap. Mulai kapan saja." })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Sesi Wawancara" }));
-    expect(await screen.findByTestId("elevenlabs-key-status")).toHaveTextContent(/Belum diatur/i);
-
-    // Save ElevenLabs API key
-    await user.type(
-      screen.getByPlaceholderText(/Masukkan API key ElevenLabs/i),
-      "xi-test-key",
-    );
-    await user.click(screen.getByRole("button", { name: /Simpan ke Keychain/i }));
-    await waitFor(() => expect(saveKeySpy).toHaveBeenCalledTimes(1));
-    expect(screen.getByTestId("elevenlabs-key-status")).toHaveTextContent(/Tersimpan di Keychain/i);
-
-    // Configure the session and confirm the audio check before starting.
-    await user.click(screen.getByRole("button", { name: "Persiapan sesi" }));
+    await user.click(screen.getByRole("button", { name: "Ubah persiapan" }));
     await user.type(screen.getByLabelText("Posisi target"), "Rust Engineer");
-    await user.selectOptions(screen.getByLabelText("Bahasa lawan bicara"), "id");
-    await user.selectOptions(screen.getByLabelText("Format jawaban"), "Bullets");
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
-    await user.click(screen.getByRole("switch", { name: "Jawaban otomatis" }));
-    await user.click(screen.getByRole("button", { name: "Cek audio & mulai" }));
+    await user.selectOptions(screen.getByLabelText("Bahasa wawancara"), "id");
+    await user.click(screen.getByRole("radio", { name: "Poin-poin" }));
+    await user.click(screen.getByRole("button", { name: "Mulai sesi" }));
 
-    const audioCheck = await screen.findByRole("dialog", { name: "Cek mikrofon & speaker" });
+    const audioCheck = await screen.findByRole("dialog", { name: "Cek audio" });
     expect(startSessionSpy).not.toHaveBeenCalled();
-    await within(audioCheck).findByText("Suara terdeteksi");
+    await within(audioCheck).findByText("Terdengar");
+    // Silence from the other side is reported but does not block starting.
+    expect(within(audioCheck).getByText(/Belum terdengar/)).toBeInTheDocument();
+    await act(async () => {
+      await events.systemAudioLevelEvent.emit({
+        rms: 0.2, peak: 0.3, db: -14, buffers_received: 1, samples_received: 320, sample_rate_hz: 16000,
+      });
+    });
+    expect(within(audioCheck).queryByText(/Belum terdengar/)).not.toBeInTheDocument();
     await user.selectOptions(within(audioCheck).getByRole("combobox", { name: "Mikrofon" }), "internal-mic");
+    await user.click(within(audioCheck).getByText("Tes speaker (membunyikan nada)"));
     await user.selectOptions(within(audioCheck).getByLabelText("Speaker / output suara"), "headphones");
     await user.click(within(audioCheck).getByRole("button", { name: "Tes speaker" }));
     await within(audioCheck).findByText("Nada uji sudah diputar.");
-    await user.click(within(audioCheck).getByRole("button", { name: "Mulai sesi" }));
+    expect(await within(audioCheck).findAllByText("Terdengar")).toHaveLength(2);
+    await user.click(within(audioCheck).getByRole("button", { name: "Mulai" }));
 
     await waitFor(() =>
       expect(startSessionSpy).toHaveBeenCalledWith({
         title: "Rust Engineer",
         interviewerLanguage: "id",
-        microphoneLanguage: "en",
+        microphoneLanguage: "id",
         microphoneId: "internal-mic",
-        setup: expect.objectContaining({ mode: "Interview", answer_format: "Bullets", auto_answer: true }),
+        setup: expect.objectContaining({
+          mode: "Interview", answer_format: "Bullets", answer_language: "Id", auto_answer: true,
+        }),
       }),
     );
-    expect(await screen.findByRole("button", { name: /Akhiri Sesi/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Sesi berjalan/ })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    // The quick start button on the transcript page keeps automatic replies on.
-    await user.click(screen.getByRole("button", { name: /Akhiri Sesi/i }));
-    await user.click(await screen.findByRole("button", { name: "Mulai Sesi Live" }));
-    const quickCheck = await screen.findByRole("dialog", { name: "Cek mikrofon & speaker" });
-    await within(quickCheck).findByText("Suara terdeteksi");
-    await user.click(within(quickCheck).getByRole("button", { name: "Mulai sesi" }));
-    await waitFor(() => expect(startSessionSpy).toHaveBeenCalledTimes(2));
-    expect(startSessionSpy.mock.calls[1][0]).toEqual(
-      expect.objectContaining({ setup: expect.objectContaining({ auto_answer: true }) }),
-    );
-    expect(await screen.findByRole("button", { name: /Akhiri Sesi/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("switch", { name: "Jawaban otomatis" }));
+    await waitFor(() => expect(setAutoSpy).toHaveBeenCalledWith({ enabled: false }));
+    expect(screen.getByRole("switch", { name: "Jawaban otomatis" })).toHaveAttribute("aria-checked", "false");
 
-    // Emit partial + committed transcript events from Rust
-    await act(async () => {
-      await events.transcriptPartialEvent.emit({
-        session_id: "sess-1",
-        speaker: "Interviewer",
-        text: "Apa pengalaman Anda dengan",
-        updated_at_ms: 1100,
-      });
-    });
     // The live transcript is shown only in the overlay, not in the main window.
-    expect(await screen.findByTestId("live-in-overlay")).toBeInTheDocument();
-    expect(screen.queryByTestId("main-transcript-feed")).not.toBeInTheDocument();
-
     await act(async () => {
       await events.transcriptTurnCommittedEvent.emit({
-        id: "turn-1",
-        session_id: "sess-1",
-        seq: 1,
-        speaker: "Interviewer",
-        text: "Apa pengalaman Anda dengan Rust async?",
-        created_at_ms: 1200,
+        id: "turn-1", session_id: "sess-1", seq: 1, speaker: "Interviewer",
+        text: "Apa pengalaman Anda dengan Rust async?", created_at_ms: 1200,
       });
     });
-    expect(screen.queryByText(/Apa pengalaman Anda dengan Rust async\?/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId("live-in-overlay")).toBeInTheDocument();
+    expect(screen.queryByText(/Rust async/)).not.toBeInTheDocument();
 
-    // Stop live session
-    await user.click(screen.getByRole("button", { name: /Akhiri Sesi/i }));
-    await waitFor(() => expect(stopSessionSpy).toHaveBeenCalledTimes(2));
-    expect(await screen.findByRole("button", { name: /Mulai Sesi Live/i })).toBeInTheDocument();
-    // Once the session has ended, the saved transcript is readable in the main window.
+    await user.click(screen.getByRole("button", { name: "Akhiri sesi" }));
+    expect(stopSessionSpy).not.toHaveBeenCalled();
+    turnsBySession["sess-1"] = [{
+      id: "turn-1", session_id: "sess-1", seq: 1, speaker: "Interviewer",
+      text: "Apa pengalaman Anda dengan Rust async?", created_at_ms: 1200,
+    }];
+    await user.click(screen.getByRole("button", { name: "Ya, akhiri" }));
+    await waitFor(() => expect(stopSessionSpy).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole("button", { name: "Mulai sesi" })).toBeInTheDocument();
+
+    // Once the session has ended, the saved transcript is readable in History.
+    await nav(user, "Riwayat");
     expect(await screen.findByTestId("main-transcript-feed")).toHaveTextContent(/Rust async/);
   });
 
-  it("keeps uploaded session context across reloads and completes an offline practice", async () => {
+  it("starts an Apple Speech session without an ElevenLabs key and never reads that key", async () => {
+    const keys = vi.fn(({ provider }: { provider: SecretKeyStatus["provider"] }) => ({
+      provider, configured: provider !== "ElevenLabs", source: "None" as const,
+    }));
+    const start = vi.fn(() => ({ ...createIdleSession(), phase: "Active" as const, session_id: "s", title: "t" }));
     mockCommands({
-      getOverlayState: createDefaultOverlayState,
-      getShortcutBindings: createAllShortcuts,
-      getSystemAudioSpikeStatus: createDefaultAudioStatus,
-      getSecretKeyStatus: ({ provider }) => ({ provider, configured: false, source: "None" }),
-      getSessionStatus: createIdleSession,
-      listSavedSessions: () => [],
-      getCandidateProfile: () => ({
-        resume_text: "", resume_file_name: null, resume_format: null, job_description: "", updated_at_ms: null,
-      }),
-      getProfileLimits: () => ({ max_resume_chars: 60000, max_job_description_chars: 30000 }),
+      getSttSettings: () => ({ engine: "AppleSpeech" }),
+      getAppleSpeechStatus: () => ({ authorization: "Authorized", available: true, on_device: true, locale: "en_US" }),
+      getSecretKeyStatus: keys,
+      startConfiguredSession: start,
     });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await screen.findByRole("heading", { name: "Siap. Mulai kapan saja." });
+    await user.click(screen.getByRole("button", { name: "Mulai sesi" }));
+    const audioCheck = await screen.findByRole("dialog", { name: "Cek audio" });
+    await within(audioCheck).findByText("Terdengar");
+    await user.click(within(audioCheck).getByRole("button", { name: "Mulai" }));
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    expect(keys).not.toHaveBeenCalledWith({ provider: "ElevenLabs" });
+  });
 
+  it("names what blocks a session and offers the fix before anything can start", async () => {
+    let signedIn = false;
+    const login = vi.fn(() => {
+      signedIn = true;
+      return { available: true, signed_in: true, message: "" };
+    });
+    mockCommands({
+      getAnswerSettings: () => ({ provider: "Codex", model: "", base_url: "", language: "Auto", length: "Standard" }),
+      getAccountStatus: () => ({ available: true, signed_in: signedIn, message: "" }),
+      loginAccount: login,
+      getCandidateProfile: () => ({ ...createProfile(), resume_text: "" }),
+    });
+    const user = userEvent.setup();
+    render(<MainApp />);
+
+    expect(await screen.findByRole("heading", { name: "Tinggal satu hal sebelum mulai." })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Tambah CV" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Masuk ke ChatGPT / Codex" }));
+    expect(login).toHaveBeenCalledWith({ provider: "Codex" });
+    expect(await screen.findByRole("heading", { name: "Siap. Mulai kapan saja." })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeEnabled();
+  });
+
+  it("keeps the preparation across reloads and completes an offline practice", async () => {
+    mockCommands();
     const user = userEvent.setup();
     const app = render(<MainApp />);
-    await user.click(screen.getByRole("radio", { name: /Diskusi klien/ }));
+    await user.click(screen.getByRole("button", { name: "Ubah persiapan" }));
+    await user.click(screen.getByRole("radio", { name: "Diskusi klien" }));
     await user.type(screen.getByLabelText("Nama perusahaan"), "Studio RYA");
-    await user.selectOptions(screen.getByLabelText("Bahasa Anda dan keluaran AI"), "id");
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
+    await user.selectOptions(screen.getByLabelText("Bahasa wawancara"), "id");
     await user.type(screen.getByLabelText("Instruksi khusus"), "Konfirmasi lingkup pekerjaan.");
-    const input = app.container.querySelectorAll<HTMLInputElement>('input[type="file"]')[1];
-    await user.upload(input, new File(["Jadwal dan ruang lingkup."], "bank-klien.txt", { type: "text/plain" }));
-    expect(await screen.findByText("bank-klien.txt")).toBeVisible();
+    await user.upload(
+      screen.getByLabelText("Impor Bank jawaban"),
+      new File(["Jadwal dan ruang lingkup."], "bank-klien.txt", { type: "text/plain" }),
+    );
+    expect(await screen.findByText("bank-klien.txt")).toBeInTheDocument();
 
     app.unmount();
     render(<MainApp />);
+    await user.click(screen.getByRole("button", { name: "Ubah persiapan" }));
     expect(screen.getByLabelText("Nama perusahaan")).toHaveValue("Studio RYA");
-    expect(screen.getByRole("radio", { name: /Diskusi klien/ })).toBeChecked();
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
+    expect(screen.getByRole("radio", { name: "Diskusi klien" })).toBeChecked();
     expect(screen.getByLabelText("Instruksi khusus")).toHaveValue("Konfirmasi lingkup pekerjaan.");
-    expect(await screen.findByText("bank-klien.txt")).toBeVisible();
+    expect(screen.getByText("bank-klien.txt")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Latihan simulasi" }));
     expect(screen.getByRole("heading", { name: /memperkirakan jadwal proyek/ })).toBeVisible();
@@ -289,109 +324,63 @@ describe("MainApp", () => {
     expect(screen.getByText("Sepakati penerimaan.")).toBeVisible();
   });
 
-  it("handles overlay toggles, 9-action shortcut rebinding, Spike 1/2 diagnostics, and ID/EN switch", async () => {
+  it("changes overlay settings, records a shortcut, runs diagnostics, and switches language", async () => {
     let overlay = createDefaultOverlayState();
     let shortcuts = createAllShortcuts();
-    let audioStatus = createDefaultAudioStatus();
-
-    const toggleVisibleSpy = vi.fn(() => {
-      overlay = { ...overlay, visible: !overlay.visible };
-      return overlay;
-    });
-    const toggleClickThroughSpy = vi.fn(() => {
-      overlay = { ...overlay, click_through: !overlay.click_through };
-      return overlay;
-    });
-    const toggleProtectedSpy = vi.fn(() => {
-      overlay = { ...overlay, content_protected: !overlay.content_protected };
-      return overlay;
-    });
+    const toggleVisibleSpy = vi.fn(() => (overlay = { ...overlay, visible: !overlay.visible }));
+    const toggleClickThroughSpy = vi.fn(() => (overlay = { ...overlay, click_through: !overlay.click_through }));
+    const toggleProtectedSpy = vi.fn(
+      () => (overlay = { ...overlay, content_protected: !overlay.content_protected }),
+    );
     const updateShortcutSpy = vi.fn(
       ({ action, accelerator }: { action: ShortcutAction; accelerator: string }) => {
-        shortcuts = shortcuts.map((item) =>
-          item.action === action ? { ...item, accelerator } : item,
-        );
+        shortcuts = shortcuts.map((item) => (item.action === action ? { ...item, accelerator } : item));
         return shortcuts;
       },
     );
-
     const probeReport: OverlayDiagnosticReport_Serialize = {
-      overlay_exists: true,
-      visible: true,
-      decorated: false,
-      always_on_top: true,
-      content_protected: true,
-      click_through: false,
-      os_content_protected: true,
-      os_ignores_mouse_events: false,
-      os_transparent: true,
-      macos_private_api_enabled: true,
-      platform: "macos",
-      notes: "ok",
+      overlay_exists: true, visible: true, decorated: false, always_on_top: true, content_protected: true,
+      click_through: false, os_content_protected: true, os_ignores_mouse_events: false, os_transparent: true,
+      macos_private_api_enabled: true, platform: "macos", notes: "ok",
     };
-
-    const permissionStatus: SystemAudioPermissionStatus = {
-      supported: true,
-      granted: true,
-      display_count: 1,
-      target_sample_rate_hz: 16000,
-      target_channels: 1,
-      backend: "ScreenCaptureKit (macOS)",
-      detail: "Ready",
+    const permission: SystemAudioPermissionStatus = {
+      supported: true, granted: true, display_count: 1, target_sample_rate_hz: 16000, target_channels: 1,
+      backend: "ScreenCaptureKit (macOS)", detail: "Ready",
     };
+    let audio: SystemAudioSpikeStatus_Serialize = createDefaultAudioStatus();
 
     mockCommands({
       getOverlayState: () => overlay,
-      getShortcutBindings: () => shortcuts,
-      getSystemAudioSpikeStatus: () => audioStatus,
-      getSecretKeyStatus: () => ({ provider: "ElevenLabs", configured: false, source: "None" }),
-      getSessionStatus: () => createIdleSession(),
-      listSavedSessions: () => [],
       toggleOverlayVisible: toggleVisibleSpy,
       toggleOverlayClickThrough: toggleClickThroughSpy,
       toggleOverlayContentProtected: toggleProtectedSpy,
       updateShortcutBinding: updateShortcutSpy,
       probeOverlayCapabilities: () => probeReport,
-      probeSystemAudioPermission: () => permissionStatus,
-      startSystemAudioSpike: () => {
-        audioStatus = { ...audioStatus, capturing: true, buffers_received: 3, samples_received: 960 };
-        return audioStatus;
-      },
-      stopSystemAudioSpike: () => {
-        audioStatus = { ...audioStatus, capturing: false };
-        return audioStatus;
-      },
+      probeSystemAudioPermission: () => permission,
+      getSystemAudioSpikeStatus: () => audio,
+      startSystemAudioSpike: () => (audio = { ...audio, capturing: true, buffers_received: 3 }),
     });
 
     const user = userEvent.setup();
     render(<MainApp />);
+    await nav(user, "Pengaturan");
 
-    // Switch to Overlay & Shortcuts tab
-    await user.click(await screen.findByRole("button", { name: /Overlay & Shortcut/i }));
+    const visible = await screen.findByRole("switch", { name: "Tampilkan overlay" });
+    await user.click(visible);
+    await waitFor(() => expect(visible).toHaveAttribute("aria-checked", "false"));
+    const clickThrough = screen.getByRole("switch", { name: "Tembus klik" });
+    await user.click(clickThrough);
+    await waitFor(() => expect(clickThrough).toHaveAttribute("aria-checked", "true"));
+    const protection = screen.getByRole("switch", { name: "Proteksi dari share layar" });
+    await user.click(protection);
+    await waitFor(() => expect(protection).toHaveAttribute("aria-checked", "false"));
 
-    const visibleBtn = await screen.findByRole("button", { name: /Tampilkan Overlay/i });
-    const clickThroughBtn = screen.getByRole("button", { name: /Mode Tembus Klik/i });
-    const stealthBtn = screen.getByRole("button", { name: /Sembunyikan dari Screen Share/i });
+    await user.click(screen.getByRole("radio", { name: "19" }));
+    expect(window.localStorage.getItem("rya.answer-size")).toBe("19");
 
-    await user.click(visibleBtn);
-    await waitFor(() => expect(toggleVisibleSpy).toHaveBeenCalledTimes(1));
-    expect(visibleBtn).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(clickThroughBtn);
-    await waitFor(() => expect(toggleClickThroughSpy).toHaveBeenCalledTimes(1));
-    expect(clickThroughBtn).toHaveAttribute("aria-pressed", "true");
-
-    await user.click(stealthBtn);
-    await waitFor(() => expect(toggleProtectedSpy).toHaveBeenCalledTimes(1));
-    expect(stealthBtn).toHaveAttribute("aria-pressed", "false");
-
-    // Rebind TriggerAnswer by row testid (not positional index)
-    const triggerRow = screen.getByTestId("shortcut-row-TriggerAnswer");
-    await user.click(within(triggerRow).getByRole("button", { name: /^Ubah$/i }));
-    const input = within(triggerRow).getByPlaceholderText(/CommandOrControl\+1/i);
-    await user.clear(input);
-    await user.type(input, "CommandOrControl+1");
-    await user.click(within(triggerRow).getByRole("button", { name: /Simpan/i }));
+    const row = screen.getByTestId("shortcut-row-TriggerAnswer");
+    await user.click(within(row).getByRole("button", { name: /^Rekam/ }));
+    await user.keyboard("{Meta>}[Digit1]{/Meta}");
     await waitFor(() =>
       expect(updateShortcutSpy).toHaveBeenCalledWith({
         action: "TriggerAnswer",
@@ -399,87 +388,22 @@ describe("MainApp", () => {
       }),
     );
 
-    // Switch to Diagnostics Spike tab
-    await user.click(screen.getByRole("button", { name: /Diagnostik Spike/i }));
-    await user.click(screen.getByRole("button", { name: /Uji Status Overlay/i }));
-    const report = await screen.findByTestId("spike1-report");
-    expect(report).toHaveTextContent(/NSWindow SharingNone/i);
-
-    await user.click(screen.getByRole("button", { name: /Cek Izin \(Tanpa Dialog\)/i }));
+    await user.click(screen.getByRole("button", { name: /Lab Verifikasi/ }));
+    await user.click(await screen.findByRole("button", { name: "Uji Status Overlay" }));
+    expect(await screen.findByTestId("spike1-report")).toHaveTextContent(/SharingNone/i);
+    await user.click(screen.getByRole("button", { name: "Cek Izin (Tanpa Dialog)" }));
     expect(await screen.findByTestId("spike2-permission")).toHaveTextContent(/Izin Tersedia/i);
+    await user.click(screen.getByRole("button", { name: "Mulai Tangkap Audio Sistem" }));
+    expect(await screen.findByRole("button", { name: "Hentikan Audio Sistem" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Mulai Tangkap Audio Sistem/i }));
-    expect(await screen.findByRole("button", { name: /Hentikan Audio Sistem/i })).toBeInTheDocument();
-
-    // Verify systemAudioStateEvent updates capturing state truthfully
-    await act(async () => {
-      await events.systemAudioStateEvent.emit({
-        ...createDefaultAudioStatus(),
-        capturing: false,
-        error: "Stream stopped",
-      });
-    });
-    expect(
-      await screen.findByRole("button", { name: /Mulai Tangkap Audio Sistem/i }),
-    ).toBeInTheDocument();
-
-    // Switch language ID -> EN -> ID
-    await user.click(screen.getByRole("button", { name: "EN" }));
-    expect(await screen.findByRole("button", { name: /Spike Diagnostics/i })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "ID" }));
-    expect(await screen.findByRole("button", { name: /Diagnostik Spike/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "English" }));
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Indonesia" }));
+    expect(await screen.findByRole("heading", { name: "Pengaturan" })).toBeInTheDocument();
   });
 
-  it("keeps the imported resume and edited JD across tabs until explicitly saved", async () => {
-    let stored: CandidateProfile_Serialize = {
-      resume_text: "Old resume", resume_file_name: null, resume_format: null,
-      job_description: "Existing role", updated_at_ms: 1,
-    };
-    const save = vi.fn();
-    mockCommands({
-      getOverlayState: createDefaultOverlayState,
-      getShortcutBindings: createAllShortcuts,
-      getSystemAudioSpikeStatus: createDefaultAudioStatus,
-      getSecretKeyStatus: () => ({ provider: "ElevenLabs", configured: false, source: "None" }),
-      getSessionStatus: createIdleSession,
-      listSavedSessions: () => [],
-      getCandidateProfile: () => stored,
-      getProfileLimits: () => ({ max_resume_chars: 500, max_job_description_chars: 500 }),
-      importResumeFile: () => ({
-        text: "Engineer", file_name: "cv.pdf", format: "pdf", char_count: 8, word_count: 1,
-        page_count: 1, warnings: ["low_text_density"],
-      }),
-      saveCandidateProfile: ({ input }) => {
-        save(input);
-        stored = { ...stored, ...input, updated_at_ms: 2 };
-        return stored;
-      },
-    });
-    const user = userEvent.setup();
-    const app = render(<MainApp />);
-    const openProfile = () => user.click(screen.getByRole("button", { name: "Profil" }));
-    await openProfile();
-    expect(await screen.findByLabelText("Teks resume")).toHaveValue("Old resume");
-    await user.click(screen.getByRole("button", { name: "Impor resume" }));
-    expect(await screen.findByText(/Hanya sedikit teks/)).toBeVisible();
-    await user.type(screen.getByLabelText("Teks resume"), " II");
-    await user.type(screen.getByLabelText("Deskripsi pekerjaan"), " II");
-    await user.click(screen.getByRole("button", { name: "Sesi Wawancara" }));
-    await openProfile();
-    expect(screen.getByLabelText("Teks resume")).toHaveValue("Engineer II");
-    expect(save).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Simpan profil" }));
-    expect(await screen.findByText("Profil tersimpan di perangkat ini")).toBeVisible();
-    expect(save).toHaveBeenCalledWith({ resume_text: "Engineer II", resume_file_name: "cv.pdf",
-      resume_format: "pdf", job_description: "Existing role II" });
-    app.unmount();
-    render(<MainApp />);
-    await openProfile();
-    expect(await screen.findByLabelText("Deskripsi pekerjaan")).toHaveValue("Existing role II");
-    expect(screen.getByLabelText("Teks resume")).toHaveValue("Engineer II");
-  });
-  it("shows saved answers for the selected session and opens the answer settings tab", async () => {
-    const sessions: SessionSummary_Serialize[] = [
+  it("shows saved answers per session and deletes one only after the undo window", async () => {
+    let sessions: SessionSummary_Serialize[] = [
       { id: "s-new", title: "Newest", started_at_ms: 2000, ended_at_ms: 2500, stt_provider: "elevenlabs", turn_count: 2 },
       { id: "s-old", title: "Older", started_at_ms: 1000, ended_at_ms: 1500, stt_provider: "elevenlabs", turn_count: 1 },
     ];
@@ -488,61 +412,61 @@ describe("MainApp", () => {
       "s-old": [],
     };
     const listAnswers = vi.fn(({ sessionId }: { sessionId: string }) => answers[sessionId] ?? []);
+    const remove = vi.fn(({ sessionId }: { sessionId: string }) => {
+      sessions = sessions.filter((session) => session.id !== sessionId);
+      return true;
+    });
     mockCommands({
-      getOverlayState: createDefaultOverlayState,
-      getShortcutBindings: createAllShortcuts,
-      getSystemAudioSpikeStatus: createDefaultAudioStatus,
-      getSecretKeyStatus: ({ provider }) => ({ provider, configured: false, source: "None" }),
-      getSessionStatus: createIdleSession,
       listSavedSessions: () => sessions,
-      getSessionTranscript: () => [],
       listSessionAnswers: listAnswers,
-      getAnswerSettings: () => ({
-        provider: "Anthropic", model: "", base_url: "", language: "Auto", length: "Standard",
-      }),
+      deleteSavedSession: remove,
     });
     const user = userEvent.setup();
     render(<MainApp />);
+    await nav(user, "Riwayat");
 
-    await user.click(screen.getByRole("button", { name: "Sesi Wawancara" }));
     const history = await screen.findByTestId("answer-history");
     expect(await within(history).findByText("Newest answer")).toBeInTheDocument();
     expect(history).toHaveTextContent("Token pertama 0.8 dtk");
 
     await user.click(screen.getByRole("button", { name: /^Older/ }));
-    expect(await within(history).findByText("Belum ada jawaban tersimpan di sesi ini.")).toBeInTheDocument();
-    expect(within(history).queryByText("Newest answer")).not.toBeInTheDocument();
+    expect(await screen.findByText("Belum ada jawaban tersimpan di sesi ini.")).toBeInTheDocument();
+    expect(screen.queryByText("Newest answer")).not.toBeInTheDocument();
     expect(listAnswers).toHaveBeenLastCalledWith({ sessionId: "s-old" });
 
-    await user.click(screen.getByRole("button", { name: "Pengaturan" }));
-    expect(await screen.findByLabelText("Bahasa jawaban")).toBeVisible();
-    expect(screen.getByLabelText("Provider")).toHaveValue("Anthropic");
-    expect(await screen.findByLabelText("API key Anthropic (Claude)")).toBeInTheDocument();
-    expect(screen.queryByLabelText("API key Google Gemini")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Hapus sesi Older" }));
+    expect(screen.queryByRole("button", { name: /^Older/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Urungkan" }));
+    expect(screen.getByRole("button", { name: /^Older/ })).toBeInTheDocument();
+    expect(remove).not.toHaveBeenCalled();
+
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await user.click(screen.getByRole("button", { name: "Hapus sesi Older" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6100);
+      });
+      expect(remove).toHaveBeenCalledWith({ sessionId: "s-old" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it("shows a session error from the backend on the setup page and lets it be dismissed", async () => {
+  it("shows a session error from the backend and lets it be dismissed", async () => {
     const live: SessionStatus_Serialize = {
+      ...createIdleSession(),
       phase: "Active",
       session_id: "s1",
       title: "Interview",
       started_at_ms: 1000,
       mic_connection: "Connected",
       system_connection: "Connected",
-      error: null,
     };
-    mockCommands({
-      getOverlayState: createDefaultOverlayState,
-      getShortcutBindings: createAllShortcuts,
-      getSystemAudioSpikeStatus: createDefaultAudioStatus,
-      getSecretKeyStatus: ({ provider }) => ({ provider, configured: true, source: "Keychain" }),
-      getSessionStatus: () => live,
-      listSavedSessions: () => [],
-      getSessionTranscript: () => [],
-    });
+    mockCommands({ getSessionStatus: () => live });
     const user = userEvent.setup();
     render(<MainApp />);
-    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    await screen.findByRole("heading", { name: /Sesi berjalan/ });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     const failed = { ...live, system_connection: "Error" as const, error: "ElevenLabs closed the stream (code 1008): quota exceeded" };
     await act(async () => {
@@ -562,23 +486,18 @@ describe("MainApp", () => {
 
   it("still loads sessions and shows the Keychain error when the Keychain refuses access", async () => {
     mockCommands({
-      getOverlayState: createDefaultOverlayState,
-      getShortcutBindings: createAllShortcuts,
-      getSystemAudioSpikeStatus: createDefaultAudioStatus,
       getSecretKeyStatus: () => {
         throw { kind: "Storage", message: "Failed to read secret from Keychain: User canceled. Choose Always Allow." };
       },
-      getSessionStatus: createIdleSession,
       listSavedSessions: () => [
         { id: "s-1", title: "Saved interview", started_at_ms: 1000, ended_at_ms: 1500, stt_provider: "elevenlabs", turn_count: 1 },
       ],
-      getSessionTranscript: () => [],
     });
     const user = userEvent.setup();
     render(<MainApp />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Always Allow");
-    await user.click(screen.getByRole("button", { name: "Sesi Wawancara" }));
-    expect(await screen.findByText("Saved interview")).toBeInTheDocument();
+    await nav(user, "Riwayat");
+    expect(await screen.findByRole("button", { name: /^Saved interview/ })).toBeInTheDocument();
   });
 });

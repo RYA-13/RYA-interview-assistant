@@ -22,6 +22,9 @@
     "allow-get-session-transcript",
     "allow-get-answer-state",
     "allow-start-answer",
-    "allow-cancel-answer"
+    "allow-cancel-answer",
+    "allow-set-auto-answer",
+    "allow-get-answer-settings",
+    "allow-get-permission-status"
   ]
 }

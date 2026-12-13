@@ -37,7 +37,7 @@ use crate::profile::{
 };
 use crate::session::{
     delete_saved_session, get_session_status, get_session_transcript, list_saved_sessions,
-    start_interview_session, stop_interview_session, stop_session_on_exit_sync,
+    set_auto_answer, start_interview_session, stop_interview_session, stop_session_on_exit_sync,
     SessionAudioLevelEvent, SessionManager, SessionStateEvent, TranscriptPartialEvent,
     TranscriptTurnCommittedEvent,
 };
@@ -95,6 +95,7 @@ pub fn create_specta_builder() -> Builder<tauri::Wry> {
             test_speaker,
             research_company,
             stop_interview_session,
+            set_auto_answer,
             get_session_status,
             get_session_transcript,
             list_saved_sessions,
@@ -245,6 +246,7 @@ mod tests {
             "deleteSecretKey",
             "startInterviewSession",
             "stopInterviewSession",
+            "setAutoAnswer",
             "getSessionStatus",
             "getSessionTranscript",
             "listSavedSessions",

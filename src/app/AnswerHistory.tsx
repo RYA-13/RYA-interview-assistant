@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Sparkles } from "lucide-react";
 
 import { commands, events, type SavedAnswer } from "../bindings";
 import { isTerminalPhase } from "../utils/answerState";
@@ -23,6 +22,7 @@ export function AnswerHistory({ sessionId }: AnswerHistoryProps) {
   const { t } = useTranslation();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [copied, setCopied] = useState<string | null>(null);
   const latestRequest = useRef(0);
   const sessionRef = useRef<string | null>(sessionId);
 
@@ -76,67 +76,52 @@ export function AnswerHistory({ sessionId }: AnswerHistoryProps) {
   // Results belong to the session they were loaded for; never show another session's answers.
   const current = loaded && loaded.sessionId === sessionId ? loaded : null;
 
+  async function copy(id: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(id);
+    } catch {
+      // The text stays selectable when the clipboard is unavailable.
+    }
+  }
+
   return (
-    <section
-      data-testid="answer-history"
-      aria-labelledby="answer-history-title"
-      className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4"
-    >
-      <div className="flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-indigo-300" />
-        <h3 id="answer-history-title" className="text-sm font-semibold text-white">
-          {t("answerHistory.title")}
-        </h3>
-      </div>
+    <section data-testid="answer-history" aria-labelledby="answer-history-title">
+      <h3 id="answer-history-title" className="mb-1 font-serif text-[17px] font-semibold">
+        {t("answerHistory.title")}
+      </h3>
 
       {!sessionId ? (
-        <p className="text-xs text-slate-400">{t("answerHistory.selectSession")}</p>
+        <p className="text-muted">{t("answerHistory.selectSession")}</p>
       ) : current === null ? (
-        <p role="status" className="text-xs text-slate-400">
+        <p role="status" className="text-muted">
           {t("answerHistory.loading")}
         </p>
       ) : current.error !== null ? (
-        <div role="alert" className="space-y-2 text-xs text-rose-200">
-          <p>{t("answerHistory.loadFailed", { message: current.error })}</p>
-          <button
-            type="button"
-            onClick={() => setAttempt((n) => n + 1)}
-            className="rounded-md border border-slate-700 px-2.5 py-1 text-[11px] text-slate-200 hover:bg-slate-800"
-          >
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="text-bad">{t("answerHistory.loadFailed", { message: current.error })}</p>
+          <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>
             {t("answerHistory.retry")}
           </button>
         </div>
       ) : current.answers.length === 0 ? (
-        <p className="text-xs text-slate-400">{t("answerHistory.empty")}</p>
+        <p className="text-muted">{t("answerHistory.empty")}</p>
       ) : (
-        <ul className="max-h-96 space-y-2.5 overflow-y-auto pr-1">
+        <ul>
           {current.answers.map((item) => (
-            <li
-              key={item.id}
-              data-testid="answer-history-item"
-              className="space-y-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-3 text-xs"
-            >
-              <div>
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                  {t("answerHistory.question")}
-                </div>
-                <p className="leading-relaxed text-slate-300">{item.question}</p>
-              </div>
-              <div>
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                  {t("answerHistory.answer")}
-                </div>
-                <p className="whitespace-pre-wrap leading-relaxed text-slate-100">{item.text}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300">
-                  {item.provider}
-                </span>
+            <li key={item.id} data-testid="answer-history-item" className="border-t border-line py-3 select-text">
+              <p className="text-[13px] leading-5 text-muted">{item.question}</p>
+              <p className="mt-1.5 font-serif text-base leading-7 whitespace-pre-wrap">{item.text}</p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-subtle">
+                <span>{item.provider}</span>
                 <span>
                   {item.first_token_ms == null
                     ? t("answerHistory.firstTokenUnknown")
                     : t("answerHistory.firstToken", { seconds: formatSeconds(item.first_token_ms) })}
                 </span>
+                <button type="button" className="btn btn-quiet ml-auto" onClick={() => void copy(item.id, item.text)}>
+                  {t(copied === item.id ? "history.copied" : "history.copy")}
+                </button>
               </div>
             </li>
           ))}

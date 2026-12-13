@@ -36,6 +36,8 @@ pub struct SessionSetup {
     pub company_research: String,
     pub auto_answer: bool,
     pub auto_translate: bool,
+    /// Language to translate into; `None` uses the answer language.
+    pub translate_language: Option<AnswerLanguage>,
 }
 
 /// The profile is loaded once at startup so changing the draft cannot change a live session.
