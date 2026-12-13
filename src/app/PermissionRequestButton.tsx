@@ -2,35 +2,35 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { commands, type PermissionState, type PrivacyPane } from "../bindings";
+import { formatIpcError } from "../utils/error";
+import type { Permissions } from "./usePermissionStatus";
 
-export function PermissionRequestButton({ pane, state, label, onRequested, onError }: {
+export function PermissionRequestButton({ pane, state, label, permissions, onError }: {
   pane: PrivacyPane;
   state: PermissionState;
   label: string;
-  onRequested: () => void;
-  onError: (error: unknown) => void;
+  permissions: Permissions;
+  onError: (message: string) => void;
 }) {
   const { t } = useTranslation();
   const [pending, setPending] = useState(false);
-  const [screenRequested, setScreenRequested] = useState(false);
-  const requestScreen = pane === "ScreenRecording" && state === "Denied" && !screenRequested;
+  const requestScreen = pane === "ScreenRecording" && state === "Denied" && !permissions.screenRequested;
   const requestSpeech = pane === "SpeechRecognition" && state === "NotDetermined";
 
   if (!requestScreen && !requestSpeech) return null;
 
   async function request() {
+    onError("");
     setPending(true);
     try {
       if (requestScreen) {
-        // macOS may silently decline a second request. The user can still enable access in Settings.
         await commands.requestSystemAudioPermission();
-        setScreenRequested(true);
       } else {
         await commands.requestAppleSpeechPermission();
       }
-      onRequested();
+      permissions.onRequested(pane);
     } catch (error) {
-      onError(error);
+      onError(formatIpcError(error));
     } finally {
       setPending(false);
     }

@@ -4,16 +4,15 @@ import { TriangleAlert } from "lucide-react";
 
 import { commands, type OverlayState } from "../bindings";
 import { formatIpcError } from "../utils/error";
-import { missingPermissions, PermissionGuide } from "./PermissionGuide";
+import { PermissionGuide } from "./PermissionGuide";
 import type { SessionDraft } from "./sessionDraft";
 import type { Readiness } from "./useReadiness";
 
 /** How many things must be fixed before a session can work. */
 export function blockerCount(readiness: Readiness): number {
-  const permissions = readiness.permissions && missingPermissions(readiness.permissions).length > 0;
   // A missing Apple Speech permission is already part of the permission blocker.
   const transcription = readiness.engine === "ElevenLabs" && readiness.transcriptionReady === false;
-  return [permissions, transcription, readiness.writerReady === false].filter(Boolean).length;
+  return [readiness.permissions.blocked, transcription, readiness.writerReady === false].filter(Boolean).length;
 }
 
 interface HomeProps {
@@ -57,7 +56,7 @@ export function Home({
     }
   }
 
-  const permissionsOk = readiness.permissions !== null && missingPermissions(readiness.permissions).length === 0;
+  const permissionsOk = readiness.permissions.status && !readiness.permissions.blocked;
   const ready = [
     permissionsOk && { name: t("home.permissions"), detail: t("home.permissionsOk") },
     readiness.transcriptionReady && readiness.engine && {
@@ -86,7 +85,7 @@ export function Home({
         </button>
       </p>
 
-      <PermissionGuide onGranted={onRecheck} />
+      <PermissionGuide permissions={readiness.permissions} />
 
       {readiness.writerReady === false && provider && (
         <Blocker title={t(accountProvider ? "home.signedOut" : "home.keyMissing", { provider: providerName })}

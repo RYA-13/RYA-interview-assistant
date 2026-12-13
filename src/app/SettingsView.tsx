@@ -15,7 +15,7 @@ import { PermissionRequestButton } from "./PermissionRequestButton";
 import { SettingsTab } from "./SettingsTab";
 import { ShortcutsSection } from "./ShortcutsSection";
 import { SpeechEngineCard } from "./SpeechEngineCard";
-import { usePermissionStatus } from "./usePermissionStatus";
+import type { Permissions } from "./usePermissionStatus";
 
 // Risk-spike diagnostics ship only in development builds.
 const Diagnostics = import.meta.env.DEV ? lazy(() => import("./Diagnostics")) : null;
@@ -81,9 +81,9 @@ function OverlaySection({ overlay, onToggleVisible, onToggleProtection, onToggle
   );
 }
 
-function PermissionsSection({ revision, onChanged }: { revision: number; onChanged: () => void }) {
+function PermissionsSection({ permissions }: { permissions: Permissions }) {
   const { t } = useTranslation();
-  const { status, error: statusError, restartReady } = usePermissionStatus(revision);
+  const { status, error: statusError, restartReady } = permissions;
   const [error, setError] = useState("");
 
   if (!status) return <p className={statusError ? "text-xs text-bad" : "hint"}>{statusError || t("permissions.checking")}</p>;
@@ -102,9 +102,8 @@ function PermissionsSection({ revision, onChanged }: { revision: number; onChang
           <span className={`text-xs ${state === "Granted" ? "text-ok" : "text-warn"}`}>
             {t(`permissions.state.${state}`)}
           </span>
-          <PermissionRequestButton key={state} pane={pane} state={state} label={label}
-            onRequested={() => { setError(""); onChanged(); }}
-            onError={(err) => setError(formatIpcError(err))} />
+          <PermissionRequestButton pane={pane} state={state} label={label} permissions={permissions}
+            onError={setError} />
           {state !== "Restricted" && (pane !== "SpeechRecognition" || state !== "NotDetermined") && (
             <button type="button" className="btn btn-quiet" aria-label={`${t("permissions.openSettings")}: ${label}`}
               onClick={() => void commands.openPrivacySettings(pane).catch((err: unknown) => setError(formatIpcError(err)))}>
@@ -123,6 +122,7 @@ function PermissionsSection({ revision, onChanged }: { revision: number; onChang
 }
 
 interface SettingsViewProps {
+  permissions: Permissions;
   overlay: OverlayState;
   shortcuts: ShortcutBindingStatus_Serialize[];
   onShortcuts: (shortcuts: ShortcutBindingStatus_Serialize[]) => void;
@@ -132,30 +132,24 @@ interface SettingsViewProps {
   onChanged: () => void;
 }
 
-export function SettingsView({ overlay, shortcuts, onShortcuts, onChanged, ...overlayActions }: SettingsViewProps) {
+export function SettingsView({ permissions, overlay, shortcuts, onShortcuts, onChanged, ...overlayActions }: SettingsViewProps) {
   const { t, i18n } = useTranslation();
   const [diagnostics, setDiagnostics] = useState(false);
-  const [permissionRevision, setPermissionRevision] = useState(0);
   const language: SupportedLanguage = i18n.language === "en" ? "en" : "id";
-
-  function refreshPermissions() {
-    setPermissionRevision((value) => value + 1);
-    onChanged?.();
-  }
 
   return (
     <>
       <h1 className="mb-4 font-serif text-[28px] leading-9 font-medium">{t("nav.settings")}</h1>
       <Section title={t("prefs.answerAi")}><SettingsTab onChanged={onChanged} /></Section>
       <Section title={t("prefs.transcription")}>
-        <SpeechEngineCard permissionRevision={permissionRevision} onChanged={refreshPermissions} />
+        <SpeechEngineCard permissionRevision={permissions.requestRevision} onChanged={onChanged} />
       </Section>
       <Section title={t("prefs.overlay")}><OverlaySection overlay={overlay} {...overlayActions} /></Section>
       <Section title={t("prefs.shortcuts")}>
         <ShortcutsSection shortcuts={shortcuts} onChange={onShortcuts} />
       </Section>
       <Section title={t("prefs.permissions")}>
-        <PermissionsSection revision={permissionRevision} onChanged={refreshPermissions} />
+        <PermissionsSection permissions={permissions} />
       </Section>
       <Section title={t("prefs.general")}>
         <div className="flex items-center gap-3">

@@ -1,38 +1,65 @@
 import { useEffect, useState } from "react";
 
-import { commands, type PermissionStatus } from "../bindings";
+import { commands, type PermissionState, type PermissionStatus, type PrivacyPane } from "../bindings";
 import { formatIpcError } from "../utils/error";
 
-export function usePermissionStatus(revision: number, pollMs?: number) {
+export type Permissions = ReturnType<typeof usePermissionStatus>;
+
+export function missingPermissions(status: PermissionStatus) {
+  const rows: Array<{ pane: PrivacyPane; state: PermissionState }> = [
+    { pane: "ScreenRecording", state: status.screen_recording },
+    { pane: "Microphone", state: status.microphone },
+  ];
+  if (status.speech_required) rows.push({ pane: "SpeechRecognition", state: status.speech_recognition });
+  // macOS can ask for the microphone and speech recognition when a session starts.
+  return rows.filter(({ state }) => state === "Denied" || state === "Restricted");
+}
+
+export function usePermissionStatus(revision: number) {
   const [status, setStatus] = useState<PermissionStatus | null>(null);
   const [screenWasMissing, setScreenWasMissing] = useState(false);
+  const [screenRequested, setScreenRequested] = useState(false);
+  const [requestRevision, setRequestRevision] = useState(0);
   const [error, setError] = useState("");
+
+  function onRequested(pane: PrivacyPane) {
+    // macOS can return without a dialog after the first screen recording request.
+    if (pane === "ScreenRecording") setScreenRequested(true);
+    setRequestRevision((value) => value + 1);
+  }
 
   useEffect(() => {
     let latest = 0;
+    let timer: ReturnType<typeof setTimeout>;
     const refresh = async () => {
       // Focus changes and polling can overlap while macOS closes a permission dialog.
+      clearTimeout(timer);
       const request = ++latest;
       try {
         const next = await commands.getPermissionStatus();
         if (request !== latest || !next) return;
         if (next.screen_recording === "Denied") setScreenWasMissing(true);
+        if (next.screen_recording === "Granted") setScreenRequested(false);
         setStatus(next);
         setError("");
+        if (!missingPermissions(next).some(({ state }) => state === "Denied")) return;
       } catch (err) {
-        if (request === latest) setError(formatIpcError(err));
+        if (request !== latest) return;
+        setError(formatIpcError(err));
       }
+      timer = setTimeout(refresh, 2000);
     };
     void refresh();
-    const timer = pollMs ? setInterval(refresh, pollMs) : undefined;
     window.addEventListener("focus", refresh);
     return () => {
       latest++;
-      clearInterval(timer);
+      clearTimeout(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [revision, pollMs]);
+  }, [revision, requestRevision]);
 
   const restartReady = screenWasMissing && status?.screen_recording === "Granted";
-  return { status, restartReady, error };
+  const missing = status ? missingPermissions(status) : [];
+  const blocked = restartReady || missing.length > 0;
+  return { status, missing, blocked, restartReady, screenRequested, requestRevision, onRequested, error };
 }

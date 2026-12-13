@@ -6,6 +6,7 @@ import { commands, events, type AudioDevices } from "../bindings";
 import { Meter } from "../ui/Meter";
 import { formatIpcError } from "../utils/error";
 import { PermissionGuide } from "./PermissionGuide";
+import type { Permissions } from "./usePermissionStatus";
 
 let nextCheck = 0;
 let captureQueue = Promise.resolve();
@@ -61,7 +62,8 @@ function useSystemAudioCheck() {
   return { rms, heard, error };
 }
 
-export function AudioCheckDialog({ onCancel, onStart }: {
+export function AudioCheckDialog({ permissions, onCancel, onStart }: {
+  permissions: Permissions;
   onCancel: () => void;
   onStart: (microphoneId: string | null) => Promise<void>;
 }) {
@@ -225,7 +227,7 @@ export function AudioCheckDialog({ onCancel, onStart }: {
       </details>
 
       <p className="hint mt-3">{t("check.headphones")}</p>
-      <PermissionGuide />
+      <PermissionGuide permissions={permissions} />
       {startError && <p className="mt-2 text-xs text-bad" role="alert">{startError}</p>}
 
       <footer className="mt-4 flex justify-end gap-2">
@@ -233,7 +235,7 @@ export function AudioCheckDialog({ onCancel, onStart }: {
           {t("workspace.cancel")}
         </button>
         <button type="button" className="btn btn-primary btn-large" onClick={() => void start()}
-          disabled={!current || Boolean(current.error) || starting || tonePlaying}>
+          disabled={!current || Boolean(current.error) || starting || tonePlaying || permissions.blocked}>
           {t(starting ? "check.starting" : "check.start")}
         </button>
       </footer>

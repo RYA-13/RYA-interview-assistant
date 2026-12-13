@@ -4,7 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mockCommands, type PermissionStatus } from "../bindings";
 import { setAppLanguage } from "../i18n";
-import { missingPermissions, PermissionGuide } from "./PermissionGuide";
+import { PermissionGuide } from "./PermissionGuide";
+import { missingPermissions, usePermissionStatus } from "./usePermissionStatus";
+
+function Guide() {
+  const permissions = usePermissionStatus(0);
+  return <PermissionGuide permissions={permissions} />;
+}
 
 const ALL_GRANTED: PermissionStatus = {
   screen_recording: "Granted",
@@ -38,7 +44,7 @@ describe("PermissionGuide", () => {
   it("stays out of the way when everything is allowed", async () => {
     const status = vi.fn(() => ALL_GRANTED);
     mockCommands({ getPermissionStatus: status });
-    render(<PermissionGuide />);
+    render(<Guide />);
     await waitFor(() => expect(status).toHaveBeenCalled());
     expect(screen.queryByTestId("permission-guide")).not.toBeInTheDocument();
   });
@@ -49,7 +55,7 @@ describe("PermissionGuide", () => {
         throw new Error("no ipc");
       },
     });
-    render(<PermissionGuide />);
+    render(<Guide />);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByTestId("permission-guide")).not.toBeInTheDocument();
   });
@@ -64,7 +70,7 @@ describe("PermissionGuide", () => {
       restartApp: restart,
     });
     const user = userEvent.setup();
-    render(<PermissionGuide />);
+    render(<Guide />);
 
     const guide = await screen.findByTestId("permission-guide");
     expect(guide).toHaveTextContent("Screen & system audio recording");
@@ -82,7 +88,7 @@ describe("PermissionGuide", () => {
 
   it("shows a refused microphone without a settings link when macOS blocks it", async () => {
     mockCommands({ getPermissionStatus: () => ({ ...ALL_GRANTED, microphone: "Restricted" }) });
-    render(<PermissionGuide />);
+    render(<Guide />);
     const guide = await screen.findByTestId("permission-guide");
     expect(guide).toHaveTextContent("Blocked by the system");
     expect(screen.queryByRole("button", { name: "Open System Settings" })).not.toBeInTheDocument();
@@ -97,7 +103,7 @@ describe("PermissionGuide", () => {
     });
     mockCommands({ getPermissionStatus: () => status, requestSystemAudioPermission: request });
     const user = userEvent.setup();
-    render(<PermissionGuide />);
+    render(<Guide />);
 
     await user.click(await screen.findByRole("button", { name: "Request access: Screen & system audio recording" }));
 
@@ -116,7 +122,7 @@ describe("PermissionGuide", () => {
       openPrivacySettings: openSettings,
     });
     const user = userEvent.setup();
-    render(<PermissionGuide />);
+    render(<Guide />);
     const request = await screen.findByRole("button", { name: /Request access/ });
     await user.click(request);
 
@@ -133,7 +139,7 @@ describe("PermissionGuide", () => {
     const denied = { ...ALL_GRANTED, screen_recording: "Denied" } as const;
     let status: PermissionStatus = denied;
     mockCommands({ getPermissionStatus: () => status });
-    render(<PermissionGuide />);
+    render(<Guide />);
     await screen.findByText("Not allowed");
     status = ALL_GRANTED;
     window.dispatchEvent(new Event("focus"));
@@ -143,5 +149,28 @@ describe("PermissionGuide", () => {
     window.dispatchEvent(new Event("focus"));
     await screen.findByText("Not allowed");
     expect(restart).not.toBeInTheDocument();
+  });
+
+  it("clears the error when the user retries a failed permission request", async () => {
+    let failed = false;
+    mockCommands({
+      getPermissionStatus: () => ({ ...ALL_GRANTED, screen_recording: "Denied" }),
+      requestSystemAudioPermission: () => {
+        if (!failed) {
+          failed = true;
+          throw new Error("Permission check failed");
+        }
+        return { supported: true, granted: false, display_count: 0, target_sample_rate_hz: 16000,
+          target_channels: 1, backend: "ScreenCaptureKit", detail: "" };
+      },
+    });
+    const user = userEvent.setup();
+    render(<Guide />);
+    const request = await screen.findByRole("button", { name: /Request access/ });
+    await user.click(request);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Permission check failed");
+    await user.click(request);
+    await waitFor(() => expect(request).not.toBeInTheDocument());
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

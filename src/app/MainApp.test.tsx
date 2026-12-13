@@ -216,6 +216,53 @@ describe("MainApp", () => {
     expect(restart).toHaveBeenCalledOnce();
   });
 
+  it("keeps Start disabled across tabs until RYA reopens with screen access", async () => {
+    let status: PermissionStatus = {
+      screen_recording: "Denied", microphone: "Granted", speech_recognition: "Granted", speech_required: false,
+    };
+    mockCommands({ getPermissionStatus: () => status });
+    const user = userEvent.setup();
+    const app = render(<MainApp />);
+    await nav(user, "Pengaturan");
+    await screen.findByRole("button", { name: /Minta izin: Perekaman layar/ });
+    status = { ...status, screen_recording: "Granted" };
+    window.dispatchEvent(new Event("focus"));
+    await screen.findByRole("button", { name: "Mulai ulang RYA" });
+
+    await nav(user, "Sesi");
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Mulai ulang RYA" })).toBeVisible();
+    expect(screen.queryByText("Perekaman layar dan mikrofon tidak bermasalah")).toBeNull();
+    app.unmount();
+
+    render(<MainApp />);
+    await screen.findByRole("heading", { name: "Siap. Mulai kapan saja." });
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Mulai ulang RYA" })).toBeNull();
+  });
+
+  it("keeps the Settings fallback across tabs after an unsuccessful screen request", async () => {
+    mockCommands({
+      getPermissionStatus: () => ({
+        screen_recording: "Denied", microphone: "Granted", speech_recognition: "Granted", speech_required: false,
+      }),
+      requestSystemAudioPermission: () => ({
+        supported: true, granted: false, display_count: 0, target_sample_rate_hz: 16000,
+        target_channels: 1, backend: "ScreenCaptureKit", detail: "",
+      }),
+    });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    const request = { name: /Minta izin: Perekaman layar/ };
+    await user.click(await screen.findByRole("button", request));
+    await nav(user, "Pengaturan");
+    await screen.findByRole("button", { name: /Buka Pengaturan Sistem: Perekaman layar/ });
+    expect(screen.queryByRole("button", request)).toBeNull();
+    await nav(user, "Sesi");
+    await screen.findByRole("button", { name: "Buka Pengaturan Sistem" });
+    expect(screen.queryByRole("button", request)).toBeNull();
+  });
+
   it("prepares, checks audio, starts one session, shows only its status, and ends it after confirming", async () => {
     let sessionStatus = createIdleSession();
     const sessions: SessionSummary_Serialize[] = [];

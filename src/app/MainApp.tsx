@@ -197,7 +197,7 @@ export function MainApp() {
     <>
       <span className="mr-auto text-subtle">{hint}</span>
       {blockers > 0 && <span className="text-muted">{t("home.blockersLeft", { total: blockers })}</span>}
-      <button type="button" className="btn btn-primary btn-large" disabled={blockers > 0}
+      <button type="button" className="btn btn-primary btn-large" disabled={!readiness.loaded || blockers > 0}
         onClick={() => setPreflight(true)}>
         {t("home.start")}
       </button>
@@ -271,7 +271,7 @@ export function MainApp() {
           <div hidden={destination !== "settings"} className={destination === "settings" ? "contents" : undefined}>
             <View>
               {destination === "settings" && banner}
-              <SettingsView overlay={overlay} shortcuts={shortcuts} onShortcuts={setShortcuts}
+              <SettingsView permissions={readiness.permissions} overlay={overlay} shortcuts={shortcuts} onShortcuts={setShortcuts}
                 onToggleVisible={toggleVisible} onToggleProtection={toggleProtection}
                 onToggleClickThrough={toggleClickThrough} onChanged={recheck} />
             </View>
@@ -279,7 +279,7 @@ export function MainApp() {
         )}
       </main>
 
-      {preflight && <AudioCheckDialog onCancel={() => setPreflight(false)} onStart={startSession} />}
+      {preflight && <AudioCheckDialog permissions={readiness.permissions} onCancel={() => setPreflight(false)} onStart={startSession} />}
     </div>
   );
 }
