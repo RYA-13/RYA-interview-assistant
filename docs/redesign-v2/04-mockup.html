@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RYA: tiga arah desain, putaran 2</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:#e4e4e1;color:#17181b;font:14px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:0 30px}
+.intro{padding-top:40px;padding-bottom:20px}
+.intro h1{font-size:30px;line-height:1.2;letter-spacing:-.015em}
+.intro p{max-width:70ch;margin-top:10px;color:#44464d}
+.cmp{width:100%;margin-top:20px;border-collapse:collapse;font-size:13px}
+.cmp th,.cmp td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-top:1px solid #bdbdb8}
+.cmp th{width:120px;color:#55575f;font-weight:600}
+#mark{position:absolute;opacity:0;width:1px;height:1px}
+.jump{position:sticky;top:0;z-index:9;background:#e4e4e1;border-bottom:1px solid #bdbdb8}
+.jump .wrap{display:flex;gap:6px;align-items:center;padding-top:9px;padding-bottom:9px;flex-wrap:wrap}
+.jump a,.jump label{border:1px solid #85878e;border-radius:8px;padding:4px 12px;color:#17181b;text-decoration:none;font-size:13px;font-weight:500;cursor:pointer}
+.jump a:hover,.jump label:hover{background:#fff}
+.jump label{margin-left:auto}
+#mark:checked~.jump label{background:#17181b;color:#fff}
+#mark:focus-visible~.jump label,.jump a:focus-visible{outline:2px solid #3446c0;outline-offset:2px}
+#mark:checked~main [data-new]{outline:2px dashed #e5007a;outline-offset:2px}
+section.dir{padding:44px 0 20px;border-top:1px solid #bdbdb8;margin-top:24px;scroll-margin-top:50px}
+.dir>.wrap>h2{font-size:24px;letter-spacing:-.01em}
+.dir>.wrap>p.idea{max-width:72ch;margin-top:6px;color:#44464d}
+.kit{display:flex;flex-wrap:wrap;gap:28px;align-items:center;margin:20px 0 8px}
+.icon-app{width:64px;height:64px;border-radius:15px;display:grid;place-items:center}
+.wm{font-size:30px;line-height:1}
+.sws{display:flex;gap:8px}
+.sws span{display:block;text-align:center;font:11px/1.6 ui-monospace,Menlo,monospace;color:#44464d}
+.sws i{display:block;width:62px;height:40px;border-radius:8px;border:1px solid #9a9ca3}
+.fonts{font-size:13px;color:#44464d;max-width:250px}
+figure{margin-top:28px}
+figcaption{font-weight:600;font-size:15px;margin-bottom:10px}
+figcaption span{font-weight:400;color:#55575f;font-size:13px;margin-left:6px}
+.note{margin-top:10px;font-size:13px;color:#44464d;max-width:980px}
+.pair{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.pair figure{width:480px}
+
+/* shared app primitives */
+.win,.hud{color:var(--ink);background:var(--bg);font-size:13px;line-height:1.45}
+.win{position:relative;width:980px;height:820px;overflow:hidden;border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.25);display:flex}
+.ovwrap{width:480px;height:460px;padding:10px;background:linear-gradient(140deg,#4a5560,#2b3038 60%,#5a4f49)}
+.ovwrap.bright{background:linear-gradient(140deg,#f4f6f8,#cfd6dd 60%,#eae3da)}
+.hud{width:460px;height:440px;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 10px 24px rgba(0,0,0,.28)}
+.ic{flex:none;vertical-align:-3px}
+.grow{flex:1;min-width:0}
+.sub{color:var(--muted);font-size:12px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.acc{color:var(--accent)}.dim{color:var(--muted)}
+.lights{display:flex;gap:8px;height:12px;flex:none}
+.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}
+.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:0 12px;border:1px solid var(--strong);border-radius:var(--r);background:transparent;color:var(--ink);font:500 13px/1 inherit;font-family:inherit;white-space:nowrap}
+.btn.lg{min-height:36px;padding:0 18px;font-size:14px}
+.btn.sm{min-height:28px;padding:0 9px;font-size:12.5px}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri);font-weight:600}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.btn.danger{color:var(--bad)}
+kbd{font:11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--muted)}
+.btn.pri kbd{color:var(--on-pri);border-color:transparent;padding:0}
+.sw{display:inline-block;position:relative;width:28px;height:17px;border-radius:9px;border:1px solid var(--strong);background:var(--raised);vertical-align:-4px;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--muted)}
+.sw.on{background:var(--accent);border-color:var(--accent)}
+.sw.on::after{left:13px;background:var(--bg)}
+.meter{display:inline-flex;align-items:flex-end;flex:none}
+.meter i{display:block;border-radius:1px;background:var(--strong)}
+.meter i.on{background:var(--ok)}
+.st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.st b{font-weight:600;color:var(--ink)}
+.st-listen svg,.st-ok svg{color:var(--ok)}
+.st-write svg{color:var(--accent)}
+.st-idle svg{color:var(--muted)}
+.st-bad,.st-bad b,.st-bad svg{color:var(--bad)}
+.bar{display:flex;align-items:center;gap:10px;height:64px;flex:none;padding:0 24px;border-top:1px solid var(--line)}
+.drag{height:40px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:var(--muted)}
+.chan{display:inline-flex;align-items:center;gap:5px}
+.chan small{font-size:11px;color:var(--muted)}
+.time{font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.tgl{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);white-space:nowrap}
+.tgl .sw{transform:scale(.9)}
+.q{color:var(--muted);font-size:13px;line-height:18px}
+.q span{font-weight:600;margin-right:4px}
+.q i{font-style:normal}
+.ovf{display:flex;align-items:center;gap:5px;height:46px;flex:none;padding:0 8px;border-top:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--strong);border-radius:var(--r);overflow:hidden;font-size:13px;white-space:nowrap}
+.seg>*{padding:4px 12px;font-weight:500;color:var(--muted)}
+.seg>b{background:var(--raised);color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
+.seg.sm>*{padding:4px 9px;font-size:12.5px}
+.input,.popup{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;padding:0 10px;border:1px solid var(--strong);border-radius:var(--r);background:var(--surface);font-size:13px}
+
+/* ---------- A. Naskah */
+.a{--r:7px}
+.a.light{--bg:#faf6ee;--surface:#fffdf8;--side:#f1ebde;--raised:#e9e1d0;--ink:#231e18;--muted:#5c5347;--accent:#2f5aa8;--ok:#2c6a37;--warn:#855400;--bad:#b3261e;--line:#e0d8c7;--strong:#8a7f6f;--pri:#2b2520;--on-pri:#fbf5e9}
+.a.dark{--bg:#181512;--surface:#211d19;--side:#211d19;--raised:#2b2621;--ink:#f3ede3;--muted:#c9bfb1;--accent:#9bbcf7;--ok:#9fd39a;--warn:#efc06a;--bad:#ff9f90;--line:#3b342c;--strong:#827769;--pri:#f0e6d4;--on-pri:#1b1712}
+.a h1,.a h2,.a h3,.a-brand,.a-lede,.a-open,.a-rest,.a-bigq,.a-fill p:last-child,.a-timer,.a-item b,.a-num{font-family:ui-serif,"New York","Iowan Old Style",Charter,Georgia,serif}
+.a-lib{width:232px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:14px 12px;display:flex;flex-direction:column}
+.a-brand{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:600;letter-spacing:.02em;margin:20px 8px 16px}
+.a-item{padding:8px 10px;border-radius:8px;display:flex;flex-direction:column}
+.a-item b{font-size:14px;font-weight:600}
+.a-item span{font-size:12px;color:var(--muted)}
+.a-item em{font-style:normal;font-size:12px;color:var(--accent);margin-top:4px;font-weight:600}
+.a-item em .st b{color:var(--ink);font-size:12px}
+.a-item.sel{background:var(--surface);box-shadow:0 0 0 1px var(--strong)}
+.a-add{margin-top:6px;color:var(--muted)}
+.a-lib h4{font-size:12px;font-weight:600;color:var(--muted);margin:20px 10px 4px}
+.a-set{margin-top:auto;display:flex;align-items:center;gap:8px;padding:8px 10px;color:var(--muted)}
+.a-set kbd{margin-left:auto}
+.a-page{flex:1;min-width:0;display:flex;flex-direction:column}
+.a-cols{flex:1;min-height:0;display:flex;gap:32px;padding:8px 40px 0 44px}
+.a-main{width:460px;flex:none}
+.a-margin{flex:1;min-width:0;padding-top:12px}
+.a h1{font-size:38px;line-height:1.18;font-weight:500;letter-spacing:-.012em;margin-top:8px}
+.a h3{font-size:16px;font-weight:600;margin:28px 0 6px}
+.a-margin h3{margin-top:0}
+.a-lede{font-size:21px;line-height:2;margin-top:14px;color:var(--muted)}
+.tok{display:inline-flex;align-items:center;gap:3px;color:var(--ink);font-weight:600;border-bottom:1.5px dashed var(--strong);line-height:1.35;white-space:nowrap}
+.tok svg{color:var(--muted)}
+ul,ol{list-style:none}
+.a-mat li{display:flex;align-items:center;gap:10px;min-height:46px;border-top:1px solid var(--line)}
+.a-mat li b{width:128px;flex:none;font-weight:500}
+.a-mat li span{flex:1;color:var(--muted)}
+.a-mat li small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.a-chk li{display:flex;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.a-chk svg{margin-top:2px}
+.a-chk b{display:block;font-weight:600}
+.a-chk span{display:block;color:var(--muted);font-size:12px}
+.a-livehead{display:flex;align-items:center;gap:18px;padding:6px 40px 14px 44px;border-bottom:1px solid var(--line)}
+.a-livehead .st b{font-size:16px}
+.a-timer{font-size:28px;font-weight:500;font-variant-numeric:tabular-nums}
+.a h2{font-size:22px;font-weight:500;margin:18px 0 10px}
+.a-voice{display:flex;align-items:center;gap:16px;min-height:44px;border-top:1px solid var(--line)}
+.a-voice b{width:104px;font-weight:500}
+.a-voice>span:last-child{color:var(--muted)}
+.a-tl li{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--line)}
+.a-num{width:26px;height:26px;border-radius:50%;border:1px solid var(--strong);display:grid;place-items:center;font-size:13px;flex:none}
+.a-tl time{font:12px ui-monospace,Menlo,monospace;color:var(--muted)}
+.a-tl b{display:block;font-weight:600}
+.a-tl div span{color:var(--muted);font-size:12px;display:block}
+.a-tl em{margin-left:auto;font-style:normal;font-size:12px;font-weight:600;color:var(--accent)}
+.a-reveal{display:flex;gap:12px;align-items:flex-start;margin-top:18px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.a-reveal .sw{margin-top:2px}
+.a-reveal b{display:block;font-weight:600}
+.a-reveal span{display:block;color:var(--muted);font-size:12px}
+.a-ctl{padding:10px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.a-ctl b{font-weight:600}
+.a-ctl>span{color:var(--muted);display:flex;gap:6px;align-items:center}
+.a-ovh{display:flex;align-items:center;gap:8px;height:42px;flex:none;padding:0 8px}
+.a-ovt{display:flex;align-items:center;gap:14px;height:30px;flex:none;padding:0 12px;border-bottom:1px solid var(--line);border-top:1px solid var(--line)}
+.a-ovb{flex:1;min-height:0;padding:10px 18px 0}
+.a-cue{display:flex;align-items:center;gap:7px;color:var(--accent);font-size:12px;font-weight:600;margin-top:12px}
+.a-open{font-size:22px;line-height:1.32;font-weight:600;margin-top:4px}
+.a-rest{font-size:17px;line-height:1.55;border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.a-bigq{font-size:21px;line-height:1.35;margin-top:6px}
+.a-fill{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 14px 14px;margin-top:16px}
+.a-fill p:last-child{font-size:21px;line-height:1.4;font-weight:600;margin-top:6px}
+.a-wait{margin-top:14px}
+
+/* ---------- B. Koma */
+.b{--r:8px}
+.b.dark{--bg:#141518;--surface:#1d1f24;--side:#1d1f24;--raised:#2a2d34;--ink:#f1f2f4;--muted:#b4b8c1;--accent:#9aaaff;--ok:#8fd39a;--warn:#efc06a;--bad:#ff9d94;--line:#2e3138;--strong:#70757f;--pri:#9aaaff;--on-pri:#10132e}
+.b.light{--bg:#f5f5f2;--surface:#ffffff;--side:#ececea;--raised:#e4e4e0;--ink:#18191d;--muted:#50535c;--accent:#3446c0;--ok:#2c6a37;--warn:#855400;--bad:#b3261e;--line:#e0e0db;--strong:#7c808a;--pri:#3446c0;--on-pri:#ffffff}
+.b h1,.b-open{font-family:ui-serif,"New York","Iowan Old Style",Charter,Georgia,serif}
+.b-side{width:208px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:14px 10px 10px;display:flex;flex-direction:column;gap:2px}
+.b-side .lights{margin:0 4px}
+.b-word{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:18px 10px 14px;line-height:1}
+.b-word span{color:var(--accent)}
+.b-nav{display:flex;align-items:center;gap:9px;height:32px;padding:0 10px;border-radius:7px;font-weight:500;color:var(--muted)}
+.b-nav span{flex:1;color:var(--ink)}
+.b-nav kbd{border:0}
+.b-nav em{font-style:normal;font:600 12px ui-monospace,Menlo,monospace;color:var(--ok);display:flex;gap:5px;align-items:center}
+.b-nav.sel{background:var(--raised);color:var(--accent)}
+.b-ov{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.b-ov div{flex:1}
+.b-ov b{display:block;font-size:12px;font-weight:600}
+.b-ov span{display:block;font-size:11.5px;color:var(--muted)}
+.b-page{flex:1;min-width:0;display:flex;flex-direction:column}
+.b-body{flex:1;min-height:0;width:600px;margin:0 auto;padding-top:6px}
+.b h1{font-size:32px;line-height:1.2;font-weight:600;display:flex;align-items:center;gap:12px;letter-spacing:-.01em}
+.b-sub{color:var(--muted);font-size:14px;margin-top:4px}
+.b h3{font-size:13px;font-weight:600;color:var(--muted);margin:20px 0 8px}
+.b-group{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-top:18px}
+.b h3+.b-group{margin-top:0}
+.b-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:46px;border-top:1px solid var(--line);padding:6px 0}
+.b-group>.b-row:first-child{border-top:0}
+.b-row b{font-weight:500;display:block}
+.b-row small{display:block;color:var(--muted);font-size:12px}
+.b-row .popup,.b-row .input{width:260px}
+.val{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.b-ready{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.b-ready>div{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid var(--line)}
+.b-ready b{display:block;font-weight:600}
+.b-ready span{display:block;color:var(--muted);font-size:12px}
+.b-tip{display:flex;align-items:center;gap:10px;margin-top:14px}
+.b-tip span{flex:1;color:var(--muted)}
+.b-tip b{color:var(--ink);font-weight:600}
+.b-hero{display:flex;align-items:flex-end;justify-content:space-between;margin-top:10px}
+.b-timer{font:500 44px/1 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.b-voices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.b-voice{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow:hidden}
+.b-voice>div{display:flex;justify-content:space-between;margin-bottom:12px}
+.b-voice b{font-weight:600}
+.b-voice div span{color:var(--muted);font-size:12px}
+.b-voice .meter{gap:3px!important}
+.b-voice .meter i{width:6px!important}
+.b-last{display:flex;gap:10px;margin-top:14px;align-items:flex-start;color:var(--muted)}
+.b-last svg{margin-top:2px}
+.b-last b{color:var(--ink);font-weight:600}
+.b-ovh{display:flex;align-items:center;gap:8px;height:48px;flex:none;padding:0 8px;border-bottom:1px solid var(--line)}
+.b-chip{background:var(--raised);border-radius:999px;padding:4px 10px 4px 8px}
+.b-ovb{flex:1;min-height:0;padding:10px 18px 0;overflow:hidden}
+.b-cue{display:flex;align-items:center;gap:6px;color:var(--accent);font-size:12px;font-weight:600;margin-top:12px}
+.b-open{font-size:23px;line-height:1.3;font-weight:600;margin-top:4px}
+.b-rest{font-size:16px;line-height:1.55;margin-top:10px}
+.b-held{display:flex;align-items:center;gap:8px;flex:none;padding:4px 8px 4px 18px;border-top:1px solid var(--line);background:var(--raised);font-size:12.5px}
+.b-held span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-held i{font-style:normal}
+.b-ovf{flex:none;border-top:1px solid var(--line);background:var(--surface);padding:8px 8px 7px}
+.b-ovf .line{display:flex;align-items:center;gap:6px}
+.b-ovf .toggles{gap:12px;padding:8px 4px 0}
+.b-confirm{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--strong);padding:14px 18px 16px;box-shadow:0 -12px 24px rgba(0,0,0,.16)}
+.b-confirm b{font-size:16px;font-weight:600}
+.b-confirm p{color:var(--muted);margin:2px 0 12px}
+.b-confirm div{display:flex;gap:8px;justify-content:flex-end}
+
+/* ---------- C. Sinyal */
+.c{--r:6px;font-family:"Avenir Next",Avenir,-apple-system,sans-serif}
+.c.dark{--bg:#101715;--surface:#18211e;--raised:#22302b;--ink:#e9f2ed;--muted:#a9bcb3;--accent:#cbe86b;--ok:#7fd8b0;--warn:#efc06a;--bad:#ff9d94;--line:#2a3833;--strong:#65776f;--pri:#cbe86b;--on-pri:#161d05}
+.c.light{--bg:#f2f5f1;--surface:#ffffff;--raised:#e2e9e2;--ink:#13201a;--muted:#47584e;--accent:#46660f;--ok:#146c52;--warn:#855400;--bad:#b3261e;--line:#d8e0d9;--strong:#728279;--pri:#46660f;--on-pri:#ffffff}
+.win.c{flex-direction:column}
+.c .time,.c kbd,.c-brand,.c-log{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace}
+.c-tool{display:flex;align-items:center;gap:10px;height:52px;flex:none;padding:0 14px 0 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.c-brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.28em;margin:0 10px 0 12px}
+.c-cmd{display:flex;align-items:center;gap:8px;width:300px;height:30px;padding:0 10px;border:1px solid var(--strong);border-radius:var(--r);color:var(--muted);background:var(--bg)}
+.c-cmd kbd{margin-left:auto}
+.c-state{display:flex;align-items:center;gap:12px;padding:5px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
+.c-body{flex:1;min-height:0;display:flex}
+.c-main{flex:1;min-width:0;padding:26px 36px 0}
+.c h1{font-size:34px;line-height:1.15;font-weight:600}
+.c h2{font-size:20px;font-weight:600;margin-bottom:14px}
+.c h3{font-size:13px;font-weight:600;margin:20px 0 8px;color:var(--muted)}
+.c-sub{color:var(--muted);font-size:14px;margin-top:2px}
+.c-chain{margin-top:24px}
+.c-chain li{display:flex;align-items:center;gap:16px;height:96px;position:relative}
+.c-chain li:not(:last-child)::after{content:"";position:absolute;left:22px;top:71px;width:2px;height:50px;background:var(--ok)}
+.c-node{width:46px;height:46px;flex:none;border-radius:50%;border:2px solid var(--ok);display:grid;place-items:center;background:var(--surface)}
+.c-chain div{flex:1;min-width:0}
+.c-chain b{display:block;font-size:16px;font-weight:600}
+.c-chain div span{display:block;color:var(--muted);font-size:12.5px}
+.c-chain em{font-style:normal;font-weight:600;color:var(--ok);display:flex;gap:6px;align-items:center}
+.c-insp{width:296px;flex:none;background:var(--surface);border-left:1px solid var(--line);padding:4px 18px}
+.c-f{display:block;margin-bottom:10px}
+.c-f>span:first-child{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.c-f .input{display:flex;width:100%;background:var(--bg)}
+.c-line{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;border-top:1px solid var(--line)}
+.c-line>span:last-child{display:flex;gap:6px;align-items:center;color:var(--muted)}
+.c-insp .sub{margin-top:8px}
+.c-ch{border-top:1px solid var(--line);padding:12px 0}
+.c-ch>div{display:flex;justify-content:space-between;margin-bottom:6px}
+.c-ch b{font-weight:600}
+.c-ch div span{font-size:12px;color:var(--muted)}
+.c-trace{display:block;fill:var(--ok)}
+.c-log{width:100%;border-collapse:collapse;font-size:12px}
+.c-log td{border-top:1px solid var(--line);padding:8px 0}
+.c-log td:first-child{width:64px;color:var(--muted)}
+.c-log td:last-child{text-align:right;color:var(--muted)}
+.c-body.live .sub{margin-top:12px}
+.c-ovh{display:flex;align-items:center;gap:8px;height:44px;flex:none;padding:0 12px 0 8px;border-bottom:1px solid var(--line);background:var(--surface)}
+.c-mid{display:flex;flex:1;min-height:0}
+.c-rail{width:66px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:5px;padding:6px 5px}
+.c-key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:50px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:600 11px/1.2 inherit;font-family:inherit}
+.c-key.pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri);height:62px}
+.c-key.pri kbd{border:0;padding:0;color:var(--on-pri)}
+.c-key.danger{color:var(--bad);border-color:var(--strong)}
+.c-ans{flex:1;min-width:0;padding:10px 14px 0;overflow:hidden}
+.c-cue{color:var(--accent);font-size:12px;font-weight:700;margin-top:10px}
+.c-open{font-size:21px;line-height:1.34;font-weight:600;margin-top:2px}
+.c-ans ol{margin-top:10px;counter-reset:p;border-top:1px solid var(--line)}
+.c-ans li{counter-increment:p;display:block;position:relative;padding:8px 0 0 28px;font-size:15.5px;line-height:1.4}
+.c-ans li::before{content:counter(p);position:absolute;left:0;top:9px;width:19px;height:19px;border-radius:5px;background:var(--raised);font:700 11px/19px ui-monospace,Menlo,monospace;text-align:center}
+.c-ans li b{font-weight:700}
+.c-ovf{display:flex;align-items:center;gap:13px;height:34px;flex:none;padding:0 12px;border-top:1px solid var(--line);background:var(--surface)}
+.c-err{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--bad);border-radius:8px;margin-bottom:12px}
+.c-err>svg{color:var(--bad);margin-top:2px}
+.c-err b{display:block;color:var(--bad);font-size:15px}
+.c-err p{font-size:13px}
+.c-err small{display:block;margin-top:4px;font:11px/1.4 ui-monospace,Menlo,monospace;color:var(--muted)}
+
+@media (max-width:1039px){.win,.pair figure{zoom:.9}.cmp th{width:80px}}
+@media (max-width:939px){.win{zoom:.75}}
+@media (max-width:759px){.win{zoom:.55}.wrap{padding:0 12px}.pair figure{zoom:.68}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-tri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/></symbol><symbol id="i-ring" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/></symbol><symbol id="i-dots" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none"><circle cx="4" cy="12" r="2.8"/><circle cx="12" cy="12" r="2.8"/><circle cx="20" cy="12" r="2.8"/></g></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-pointer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9 9.3 20.8 14l-5.2 1.6L14 20.8z"/></symbol><symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></symbol><symbol id="i-grip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></symbol><symbol id="i-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2.5"/></symbol><symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol><symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-short" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h6"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol><symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z"/></symbol><symbol id="i-prep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21h-4v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L4.1 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3v-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1v4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol><symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol><symbol id="i-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 10v4"/></symbol><symbol id="i-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6V4h16v2M12 4v16M9 20h6"/></symbol><symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></symbol><symbol id="i-screen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol><symbol id="i-naskah" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="5.5" rx="2.75" fill="currentColor" stroke="none"/><rect x="2" y="16" width="11" height="3" rx="1.5" fill="currentColor" stroke="none"/></symbol><symbol id="i-koma" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 2.6c4 0 6.9 2.9 6.9 7.2 0 5.6-4.1 10-10.6 11.8-.9.2-1.400-1-.6-1.500 2.800-1.600 4.600-3.500 5-5.600-.300.100-.700.100-1 .100-3.400 0-5.800-2.500-5.800-5.800 0-3.500 2.600-6.200 6.100-6.200Z" fill="currentColor" stroke="none"/></symbol><symbol id="i-sinyal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none"><circle cx="3" cy="12" r="2.6"/><rect x="7.5" y="9.6" width="9" height="4.8" rx="2.4"/><circle cx="21" cy="12" r="2.6"/></g></symbol></svg>
+<header class="wrap intro"><h1>RYA, putaran 2: tiga arah</h1>
+<p>Gambar statis pada ukuran asli aplikasi, dengan data contoh fiktif. Belum diuji dengan pengguna. Nyalakan &#8220;Tandai fungsi baru&#8221; untuk melihat bagian yang belum ada di aplikasi (garis putus-putus). Rekomendasi: arah B, Koma.</p>
+<table class="cmp"><tbody><tr><th></th><td><b>A. Naskah</b></td><td><b>B. Koma</b></td><td><b>C. Sinyal</b></td></tr><tr><th>Navigasi</th><td>Daftar naskah + halaman</td><td>Sidebar Mac</td><td>Satu konsol + laci + &#8984;K</td></tr><tr><th>Home</th><td>Kalimat yang bisa diubah</td><td>Formulir ringkas</td><td>Jalur sinyal</td></tr><tr><th>Overlay</th><td>Naskah, sakelar berlabel di atas</td><td>Kartu kalimat, perintah di bawah</td><td>Rel tombol, jawaban berpoin</td></tr><tr><th>Paling cocok</th><td>Pengguna yang menyiapkan dan meninjau</td><td>Semua persona</td><td>Pengguna teknis</td></tr></tbody></table></header>
+<input type="checkbox" id="mark">
+<nav class="jump" aria-label="Lompat ke arah"><div class="wrap"><a href="#naskah">A. Naskah</a><a href="#koma">B. Koma</a><a href="#sinyal">C. Sinyal</a><label for="mark">Tandai fungsi baru</label></div></nav>
+<main><section class="dir" id="naskah"><div class="wrap">
+<h2>A. Naskah: setiap sesi adalah satu naskah</h2><p class="idea">Tanpa tab. Daftar naskah di kiri menggabungkan sesi berikutnya dan riwayat, halaman di kanan adalah isinya. Persiapan diubah langsung di kalimatnya. Ditampilkan mode terang (kertas), mode gelap ada di overlay kiri.</p><div class="kit"><div class="icon-app" style="background:#181512;color:#f0e6d4"><svg class="ic " width="40" height="40" aria-hidden="true"><use href="#i-naskah"/></svg></div><div class="wm"><span style="font-family:ui-serif,Georgia,serif;font-weight:600;letter-spacing:.02em">RYA</span></div><div class="sws"><span><i style="background:#faf6ee"></i>latar</span><span><i style="background:#231e18"></i>teks</span><span><i style="background:#2f5aa8"></i>aksen</span><span><i style="background:#2b2520"></i>primer</span><span><i style="background:#181512"></i>gelap</span></div><p class="fonts">New York untuk judul dan jawaban, SF Pro untuk kontrol. Bentuk khas: garis pembuka.</p></div>
+<figure><figcaption>Home, siap <span>980 &#215; 820</span></figcaption><div class="win a light"><aside class="a-lib">
+  <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+  <div class="a-brand"><svg class="ic " width="22" height="22" aria-hidden="true"><use href="#i-naskah"/></svg><span>RYA</span></div>
+  <div class="a-item sel"><b>Backend Engineer</b><span>Lumbung Data</span><em>Sesi berikutnya</em></div>
+  <h4>Sudah lewat</h4>
+  <div class="a-item"><b>Backend Engineer</b><span>12 Des 2026, 14.47</span></div>
+  <div class="a-item"><b>Diskusi klien</b><span>10 Des 2026, 14.34</span></div>
+  <div class="a-item a-add" data-new><b>+ Naskah baru</b></div>
+  <div class="a-set"><svg class="ic " width="15" height="15" aria-hidden="true"><use href="#i-gear"/></svg> Pengaturan <kbd data-new>&#8984;,</kbd></div>
+</aside>
+<div class="a-page">
+  <div class="drag">Sesi berikutnya</div>
+  <div class="a-cols">
+    <div class="a-main">
+      <h1>Siap. Mulai kapan saja.</h1>
+      <p class="a-lede"><span class="tok" data-new>Wawancara kerja<svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-chev"/></svg></span> untuk <span class="tok" data-new>Backend Engineer<svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-chev"/></svg></span> di <span class="tok" data-new>Lumbung Data<svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-chev"/></svg></span>, dalam <span class="tok" data-new>bahasa Inggris<svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-chev"/></svg></span>. Jawaban otomatis <span class="tok" data-new>aktif<svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-chev"/></svg></span>.</p>
+      <h3>Bahan naskah</h3>
+      <ul class="a-mat"><li><b>CV / profil</b><span>cv.pdf, tersimpan</span><button class="btn">Sunting</button></li><li><b>Info lowongan</b><span>Belum ada<small>Disarankan</small></span><button class="btn">Tempel</button></li><li><b>Bank jawaban</b><span>Kosong<small>Opsional</small></span><button class="btn">Impor</button></li><li><b>Riset perusahaan</b><span>Belum dipakai<small>Opsional</small></span><button class="btn">Buka</button></li><li><b>Instruksi khusus</b><span>Kosong<small>Opsional</small></span><button class="btn">Tulis</button></li></ul>
+    </div>
+    <div class="a-margin">
+      <h3>Sudah siap</h3>
+      <ul class="a-chk"><li><svg class="ic ok" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><div><b>Izin macOS</b><span>Layar dan mikrofon diizinkan</span></div></li><li><svg class="ic ok" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><div><b>Transkripsi</b><span>Apple Speech, di Mac ini</span></div></li><li><svg class="ic ok" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><div><b>Penulis jawaban</b><span>ChatGPT / Codex</span></div></li><li><svg class="ic ok" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><div><b>Overlay</b><span>Tampil, proteksi aktif</span></div></li></ul>
+    </div>
+  </div>
+  <div class="bar"><span class="grow sub">Overlay <kbd>&#8984;\</kbd></span>
+    <button class="btn lg">Latihan dulu</button>
+    <button class="btn lg pri">Mulai sesi <kbd data-new>&#8984;&#8617;</kbd></button></div>
+</div></div><p class="note"><b>Sudah ada di app:</b> status izin, transkripsi, penulis jawaban, overlay, bahan (CV, lowongan, bank, riset, instruksi), latihan, mulai sesi.<br><b>Perlu fungsi baru:</b> daftar naskah gabungan, kata yang bisa diklik untuk mengubah persiapan, pintasan &#8984;&#8617; dan &#8984;, (Pengaturan jadi lembar terpisah).</p></figure><figure><figcaption>Sesi berjalan <span>980 &#215; 820</span></figcaption><div class="win a light"><aside class="a-lib">
+  <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+  <div class="a-brand"><svg class="ic " width="22" height="22" aria-hidden="true"><use href="#i-naskah"/></svg><span>RYA</span></div>
+  <div class="a-item sel"><b>Backend Engineer</b><span>Lumbung Data</span><em><span class="st st-listen"><svg class="ic " width="10" height="10" aria-hidden="true"><use href="#i-dot"/></svg><b>Berjalan 12:05</b></span></em></div>
+  <h4>Sudah lewat</h4>
+  <div class="a-item"><b>Backend Engineer</b><span>12 Des 2026, 14.47</span></div>
+  <div class="a-item"><b>Diskusi klien</b><span>10 Des 2026, 14.34</span></div>
+  <div class="a-item a-add" data-new><b>+ Naskah baru</b></div>
+  <div class="a-set"><svg class="ic " width="15" height="15" aria-hidden="true"><use href="#i-gear"/></svg> Pengaturan <kbd data-new>&#8984;,</kbd></div>
+</aside>
+<div class="a-page">
+  <div class="drag">Sesi berjalan</div>
+  <div class="a-livehead">
+    <span class="st st-listen"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-dot"/></svg><b>Mendengarkan</b></span>
+    <span class="a-timer">12:05</span>
+    <span class="grow"></span>
+    <button class="btn lg danger"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-stop"/></svg> Akhiri sesi&#8230;</button>
+  </div>
+  <div class="a-cols">
+    <div class="a-main">
+      <h2>Backend Engineer &#183; Lumbung Data</h2>
+      <div class="a-voice"><b>Anda</b><span class="meter" style="gap:3px;height:18px" role="img" aria-label="Level suara"><i class="on" style="height:7px;width:4px"></i><i class="on" style="height:12px;width:4px"></i><i class="on" style="height:16px;width:4px"></i><i class="on" style="height:10px;width:4px"></i><i class="" style="height:4px;width:4px"></i><i class="" style="height:4px;width:4px"></i><i class="on" style="height:7px;width:4px"></i><i class="on" style="height:12px;width:4px"></i><i class="on" style="height:16px;width:4px"></i><i class="on" style="height:10px;width:4px"></i><i class="" style="height:4px;width:4px"></i><i class="" style="height:4px;width:4px"></i></span><span>Terhubung</span></div>
+      <div class="a-voice"><b>Pewawancara</b><span class="meter" style="gap:3px;height:18px" role="img" aria-label="Level suara"><i class="on" style="height:9px;width:4px"></i><i class="on" style="height:14px;width:4px"></i><i class="on" style="height:11px;width:4px"></i><i class="on" style="height:18px;width:4px"></i><i class="on" style="height:13px;width:4px"></i><i class="on" style="height:6px;width:4px"></i><i class="on" style="height:9px;width:4px"></i><i class="on" style="height:14px;width:4px"></i><i class="on" style="height:11px;width:4px"></i><i class="on" style="height:18px;width:4px"></i><i class="on" style="height:13px;width:4px"></i><i class="on" style="height:6px;width:4px"></i></span><span>Terhubung</span></div>
+      <h3>Jalannya sesi</h3>
+      <ul class="a-tl" data-new><li><span class="a-num">3</span><time>11:52</time><div><b>Pertanyaan 3</b><span><svg class="ic ok" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg> Saran tampil di overlay</span></div><em>Terbaru</em></li><li><span class="a-num">2</span><time>06:40</time><div><b>Pertanyaan 2</b><span><svg class="ic ok" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg> Saran tampil di overlay</span></div></li><li><span class="a-num">1</span><time>02:14</time><div><b>Pertanyaan 1</b><span><svg class="ic ok" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg> Saran tampil di overlay</span></div></li></ul>
+      <div class="a-reveal" data-new><span class="sw " aria-hidden="true"></span><div><b>Tampilkan teks naskah di jendela ini</b>
+        <span>Jendela ini tidak diproteksi. Teksnya bisa terlihat saat Anda berbagi layar.</span></div></div>
+    </div>
+    <div class="a-margin">
+      <h3>Saat berjalan</h3>
+      <div class="a-ctl"><b>Jawaban otomatis</b><span><span class="sw on" aria-hidden="true"></span> Aktif</span></div>
+      <div class="a-ctl"><b>Overlay</b><span><svg class="ic ok" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg> Tampil</span><button class="btn">Sembunyikan <kbd>&#8984;\</kbd></button></div>
+      <div class="a-ctl"><b>Proteksi overlay</b><span><svg class="ic ok" width="14" height="14" aria-hidden="true"><use href="#i-shield"/></svg> Aktif</span></div>
+    </div>
+  </div>
+  <div class="bar"><span class="grow sub">Transkrip dan jawaban tersimpan di naskah ini.</span></div>
+</div></div><p class="note"><b>Sudah ada di app:</b> status, timer, meter dua suara, jawaban otomatis, tampil/sembunyikan overlay, status proteksi, akhiri sesi (tetap dengan konfirmasi).<br><b>Perlu fungsi baru:</b> daftar jalannya sesi (dari event jawaban yang sudah ada), sakelar tampilkan teks (mati bawaan).</p></figure><div class="pair"><figure><figcaption>Overlay: pertanyaan dan saran <span>480 &#215; 460, gelap</span></figcaption><div class="ovwrap"><div class="hud a dark"><div class="a-ovh"><svg class="ic dim" width="14" height="14" aria-hidden="true"><use href="#i-grip"/></svg><span class="st st-listen"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-dot"/></svg><b>Mendengarkan</b></span>
+  <span class="chan" data-new><small>Anda</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="on" style="height:6px;width:3px"></i><i class="on" style="height:9px;width:3px"></i><i class="on" style="height:13px;width:3px"></i><i class="on" style="height:8px;width:3px"></i><i class="" style="height:4px;width:3px"></i><i class="" style="height:4px;width:3px"></i></span></span>
+  <span class="chan" data-new><small>Mereka</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="on" style="height:7px;width:3px"></i><i class="on" style="height:11px;width:3px"></i><i class="on" style="height:8px;width:3px"></i><i class="on" style="height:14px;width:3px"></i><i class="on" style="height:10px;width:3px"></i><i class="on" style="height:5px;width:3px"></i></span></span>
+  <span class="grow"></span><span class="time" data-new>12:05</span>
+  <button class="btn sm" data-new><svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-stop"/></svg> Akhiri</button></div>
+<div class="a-ovt"><span class="tgl"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-shield"/></svg> Proteksi aktif</span><span class="tgl">Otomatis <span class="sw on" aria-hidden="true"></span></span>
+  <span class="tgl"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-pointer"/></svg> Tembus klik</span><span class="grow"></span><span class="tgl"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-minus"/></svg> Sembunyikan</span></div>
+  <div class="a-ovb">
+    <p class="q"><span>Ditanya</span> <i lang="en">Why do you want to join our team?</i></p>
+    <p class="a-cue"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-naskah"/></svg> Mulai dengan</p>
+    <p class="a-open" lang="en">I want to join because your team ships the kind of low-latency tools I enjoy building.</p>
+    <p class="a-rest" lang="en">In my last role I cut p95 latency by 40 percent by moving the hot path to Rust, and I&#8217;d like to do that again with people who care about it as much as I do.</p>
+  </div>
+  <div class="ovf"><button class="btn sm ghost"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-chat"/></svg> Transkrip</button>
+    <button class="btn sm ghost" data-new>Lebih pendek</button><button class="btn sm ghost" data-new>Poin</button>
+    <span class="grow"></span><button class="btn sm">Ulangi</button>
+    <button class="btn sm pri">Jawab <kbd>&#8984;&#8679;1</kbd></button></div>
+</div></div><p class="note"><b>Sudah ada di app:</b> status, proteksi, otomatis, tembus klik, sembunyikan, transkrip, ulangi, jawab.<br><b>Perlu fungsi baru:</b> timer, meter mini, akhiri sesi (perlu izin command di overlay), Lebih pendek, Poin.</p></figure><figure><figcaption>Overlay: menunggu jawaban <span>480 &#215; 460, terang</span></figcaption><div class="ovwrap bright"><div class="hud a light"><div class="a-ovh"><svg class="ic dim" width="14" height="14" aria-hidden="true"><use href="#i-grip"/></svg><span class="st st-write"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-dots"/></svg><b>Menyusun</b></span>
+  <span class="chan" data-new><small>Anda</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="on" style="height:6px;width:3px"></i><i class="on" style="height:9px;width:3px"></i><i class="on" style="height:13px;width:3px"></i><i class="on" style="height:8px;width:3px"></i><i class="" style="height:4px;width:3px"></i><i class="" style="height:4px;width:3px"></i></span></span>
+  <span class="chan" data-new><small>Mereka</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="on" style="height:7px;width:3px"></i><i class="on" style="height:11px;width:3px"></i><i class="on" style="height:8px;width:3px"></i><i class="on" style="height:14px;width:3px"></i><i class="on" style="height:10px;width:3px"></i><i class="on" style="height:5px;width:3px"></i></span></span>
+  <span class="grow"></span><span class="time" data-new>12:05</span>
+  <button class="btn sm" data-new><svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-stop"/></svg> Akhiri</button></div>
+<div class="a-ovt"><span class="tgl"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-shield"/></svg> Proteksi aktif</span><span class="tgl">Otomatis <span class="sw on" aria-hidden="true"></span></span>
+  <span class="tgl"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-pointer"/></svg> Tembus klik</span><span class="grow"></span><span class="tgl"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-minus"/></svg> Sembunyikan</span></div>
+  <div class="a-ovb">
+    <p class="a-bigq" lang="en">Why do you want to join our team?</p>
+    <div class="a-fill"><p class="a-cue"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-naskah"/></svg> Sambil menunggu, Anda bisa bilang</p>
+      <p lang="en">That&#8217;s a good question. Let me think about it for a second.</p></div>
+    <p class="sub a-wait">3 dtk &#183; ChatGPT / Codex sedang menyusun. Jawaban muncul sekaligus.</p>
+  </div>
+  <div class="ovf"><button class="btn sm ghost"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-chat"/></svg> Transkrip</button><span class="grow"></span>
+    <button class="btn sm">Batal</button></div>
+</div></div><p class="note"><b>Sudah ada di app:</b> pertanyaan besar, kalimat pengisi, hitungan detik, batal.<br><b>Perlu fungsi baru:</b> mode terang.</p></figure></div></div></section><section class="dir" id="koma"><div class="wrap">
+<h2>B. Koma: aplikasi Mac dengan sidebar</h2><p class="idea">Sidebar tetap untuk Sesi, Persiapan, Latihan, Riwayat, Pengaturan. Home berisi formulir ringkas yang bisa diubah di tempat. Overlay berupa satu kartu kalimat dengan baris perintah di bawah. Ditampilkan mode gelap, mode terang ada di overlay kanan.</p><div class="kit"><div class="icon-app" style="background:#3446c0;color:#ffffff"><svg class="ic " width="40" height="40" aria-hidden="true"><use href="#i-koma"/></svg></div><div class="wm"><span style="font-weight:800;letter-spacing:-.03em">rya<span style="color:#3446c0">,</span></span></div><div class="sws"><span><i style="background:#141518"></i>latar</span><span><i style="background:#f1f2f4"></i>teks</span><span><i style="background:#9aaaff"></i>aksen</span><span><i style="background:#f5f5f2"></i>terang</span><span><i style="background:#3446c0"></i>ultra</span></div><p class="fonts">SF Pro untuk semua isi, New York hanya judul dan kalimat pembuka. Bentuk khas: koma. Huruf wordmark di sini masih pengganti.</p></div>
+<figure><figcaption>Home, siap <span>980 &#215; 820</span></figcaption><div class="win b dark"><aside class="b-side">
+  <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+  <div class="b-word">rya<span>,</span></div>
+  <div class="b-nav sel"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-wave"/></svg><span>Sesi</span><kbd data-new>&#8984;1</kbd></div>
+  <div class="b-nav" data-new><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-prep"/></svg><span>Persiapan</span><kbd data-new>&#8984;2</kbd></div>
+  <div class="b-nav" data-new><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-pen"/></svg><span>Latihan</span><kbd data-new>&#8984;3</kbd></div>
+  <div class="b-nav"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-clock"/></svg><span>Riwayat</span><kbd data-new>&#8984;4</kbd></div>
+  <div class="grow"></div>
+  <div class="b-ov"><svg class="ic ok" width="14" height="14" aria-hidden="true"><use href="#i-shield"/></svg><div><b>Overlay tampil</b><span>Proteksi aktif</span></div><kbd>&#8984;\</kbd></div>
+  <div class="b-nav"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-gear"/></svg><span>Pengaturan</span><kbd data-new>&#8984;,</kbd></div>
+</aside>
+<div class="b-page">
+  <div class="drag">Sesi</div>
+  <div class="b-body">
+    <h1><svg class="ic acc" width="30" height="30" aria-hidden="true"><use href="#i-koma"/></svg> Siap, tinggal mulai.</h1>
+    <p class="b-sub">Cek sekilas. Semua bisa diubah di sini.</p>
+    <div class="b-group" data-new>
+      <div class="b-row"><div><b>Jenis sesi</b></div><span class="popup">Wawancara kerja <svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-chev"/></svg></span></div>
+      <div class="b-row"><div><b>Posisi</b></div><span class="input">Backend Engineer</span></div>
+      <div class="b-row"><div><b>Perusahaan</b></div><span class="input">Lumbung Data</span></div>
+      <div class="b-row"><div><b>Bahasa percakapan</b></div><span class="seg"><b>English</b><span>Bahasa Indonesia</span></span></div>
+      <div class="b-row"><div><b>Jawaban otomatis</b><small>Saran disusun setelah lawan bicara selesai.</small></div><span class="sw on" aria-hidden="true"></span></div>
+    </div>
+    <h3>Kesiapan</h3>
+    <div class="b-ready"><div><svg class="ic ok" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><p><b>Izin macOS</b><span>Diizinkan</span></p></div><div><svg class="ic ok" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><p><b>Transkripsi</b><span>Apple Speech</span></p></div><div><svg class="ic ok" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><p><b>Penulis jawaban</b><span>ChatGPT / Codex</span></p></div><div><svg class="ic ok" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><p><b>CV</b><span>cv.pdf, tersimpan</span></p></div></div>
+    <div class="b-tip"><svg class="ic warn" width="15" height="15" aria-hidden="true"><use href="#i-tri"/></svg><span><b>Info lowongan belum ada.</b> Disarankan, tidak wajib.</span><button class="btn">Tempel lowongan</button></div>
+  </div>
+  <div class="bar"><span class="grow sub">Cek audio tampil sebelum sesi dimulai.</span>
+    <button class="btn lg">Latihan dulu</button>
+    <button class="btn lg pri">Mulai sesi <kbd data-new>&#8984;&#8617;</kbd></button></div>
+</div></div><p class="note"><b>Sudah ada di app:</b> semua isian dan status, latihan, mulai sesi, tampil/sembunyikan overlay.<br><b>Perlu fungsi baru:</b> sidebar dengan &#8984;1-4 (Persiapan dan Latihan jadi tujuan sendiri), isian langsung di Home, &#8984;&#8617;.</p></figure><figure><figcaption>Sesi berjalan <span>980 &#215; 820</span></figcaption><div class="win b dark"><aside class="b-side">
+  <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+  <div class="b-word">rya<span>,</span></div>
+  <div class="b-nav sel"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-wave"/></svg><span>Sesi</span><em><svg class="ic " width="8" height="8" aria-hidden="true"><use href="#i-dot"/></svg> 12:05</em></div>
+  <div class="b-nav" data-new><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-prep"/></svg><span>Persiapan</span><kbd data-new>&#8984;2</kbd></div>
+  <div class="b-nav" data-new><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-pen"/></svg><span>Latihan</span><kbd data-new>&#8984;3</kbd></div>
+  <div class="b-nav"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-clock"/></svg><span>Riwayat</span><kbd data-new>&#8984;4</kbd></div>
+  <div class="grow"></div>
+  <div class="b-ov"><svg class="ic ok" width="14" height="14" aria-hidden="true"><use href="#i-shield"/></svg><div><b>Overlay tampil</b><span>Proteksi aktif</span></div><kbd>&#8984;\</kbd></div>
+  <div class="b-nav"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-gear"/></svg><span>Pengaturan</span><kbd data-new>&#8984;,</kbd></div>
+</aside>
+<div class="b-page">
+  <div class="drag">Sesi berjalan</div>
+  <div class="b-body">
+    <div class="b-hero">
+      <div><h1><svg class="ic ok" width="22" height="22" aria-hidden="true"><use href="#i-dot"/></svg> Mendengarkan</h1><p class="b-sub">Backend Engineer &#183; Lumbung Data</p></div>
+      <span class="b-timer">12:05</span>
+    </div>
+    <div class="b-voices"><div class="b-voice"><div><b>Anda</b><span><svg class="ic ok" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg> Terhubung</span></div><span class="meter" style="gap:4px;height:56px" role="img" aria-label="Level suara"><i class="on" style="height:17px;width:7px"></i><i class="on" style="height:28px;width:7px"></i><i class="on" style="height:42px;width:7px"></i><i class="on" style="height:25px;width:7px"></i><i class="on" style="height:50px;width:7px"></i><i class="on" style="height:36px;width:7px"></i><i class="on" style="height:56px;width:7px"></i><i class="on" style="height:31px;width:7px"></i><i class="on" style="height:45px;width:7px"></i><i class="on" style="height:20px;width:7px"></i><i class="on" style="height:34px;width:7px"></i><i class="on" style="height:25px;width:7px"></i><i class="on" style="height:39px;width:7px"></i><i class="on" style="height:50px;width:7px"></i><i class="on" style="height:28px;width:7px"></i><i class="on" style="height:17px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i></span></div><div class="b-voice"><div><b>Pewawancara</b><span><svg class="ic ok" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg> Terhubung</span></div><span class="meter" style="gap:4px;height:56px" role="img" aria-label="Level suara"><i class="on" style="height:25px;width:7px"></i><i class="on" style="height:50px;width:7px"></i><i class="on" style="height:36px;width:7px"></i><i class="on" style="height:56px;width:7px"></i><i class="on" style="height:31px;width:7px"></i><i class="on" style="height:45px;width:7px"></i><i class="on" style="height:20px;width:7px"></i><i class="on" style="height:34px;width:7px"></i><i class="on" style="height:25px;width:7px"></i><i class="on" style="height:39px;width:7px"></i><i class="on" style="height:50px;width:7px"></i><i class="on" style="height:28px;width:7px"></i><i class="on" style="height:17px;width:7px"></i><i class="on" style="height:17px;width:7px"></i><i class="on" style="height:28px;width:7px"></i><i class="on" style="height:42px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i><i class="" style="height:14px;width:7px"></i></span></div></div>
+    <div class="b-last"><svg class="ic acc" width="18" height="18" aria-hidden="true"><use href="#i-koma"/></svg><span><b>Saran terakhir sudah ada di overlay.</b> Teks percakapan tidak ditampilkan di jendela ini.</span></div>
+    <h3>Saat berjalan</h3>
+    <div class="b-group">
+      <div class="b-row"><div><b>Jawaban otomatis</b></div><span class="val">Aktif <span class="sw on" aria-hidden="true"></span></span></div>
+      <div class="b-row"><div><b>Overlay</b></div><span class="val">Tampil <button class="btn">Sembunyikan <kbd>&#8984;&#92;</kbd></button></span></div>
+      <div class="b-row"><div><b>Proteksi saat berbagi layar</b><small>Uji dulu di aplikasi rapat yang Anda pakai.</small></div><span class="val"><svg class="ic ok" width="15" height="15" aria-hidden="true"><use href="#i-shield"/></svg> Aktif</span></div>
+      <div data-new><div class="b-row"><div><b>Tembus klik</b><small>Klik diteruskan ke aplikasi di belakang overlay.</small></div><span class="val">Mati <span class="sw " aria-hidden="true"></span></span></div></div>
+    </div>
+  </div>
+  <div class="bar"><span class="grow sub">Transkrip dan jawaban tersimpan di Riwayat.</span>
+    <button class="btn lg danger"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-stop"/></svg> Akhiri sesi&#8230;</button></div>
+</div></div><p class="note"><b>Sudah ada di app:</b> status, timer, meter, koneksi, jawaban otomatis, overlay, proteksi, akhiri sesi (tetap dengan konfirmasi).<br><b>Perlu fungsi baru:</b> sakelar tembus klik di layar ini (command sudah ada).</p></figure><div class="pair"><figure><figcaption>Overlay: pertanyaan dan saran <span>480 &#215; 460, gelap</span></figcaption><div class="ovwrap"><div class="hud b dark"><div class="b-ovh"><svg class="ic dim" width="14" height="14" aria-hidden="true"><use href="#i-grip"/></svg><span class="b-chip"><span class="st st-listen"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-dot"/></svg><b>Mendengarkan</b></span></span>
+    <span class="chan" data-new><small>Anda</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="on" style="height:6px;width:3px"></i><i class="on" style="height:9px;width:3px"></i><i class="on" style="height:13px;width:3px"></i><i class="on" style="height:8px;width:3px"></i><i class="" style="height:4px;width:3px"></i><i class="" style="height:4px;width:3px"></i></span></span>
+    <span class="chan" data-new><small>Mereka</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="on" style="height:7px;width:3px"></i><i class="on" style="height:11px;width:3px"></i><i class="on" style="height:8px;width:3px"></i><i class="on" style="height:14px;width:3px"></i><i class="on" style="height:10px;width:3px"></i><i class="on" style="height:5px;width:3px"></i></span></span>
+    <span class="grow"></span><span class="time" data-new>12:05</span>
+    <button class="btn sm" data-new><svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-stop"/></svg> Akhiri</button></div>
+  <div class="b-ovb">
+    <p class="q"><span>Ditanya</span> <i lang="en">Why do you want to join our team?</i></p>
+    <p class="b-cue"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-koma"/></svg> Mulai dengan</p>
+    <p class="b-open" lang="en">I want to join because your team ships the kind of low-latency tools I enjoy building.</p>
+    <p class="b-rest" lang="en">In my last role I cut p95 latency by 40 percent by moving the hot path to Rust, and I&#8217;d like to do that again with people who care about it as much as I do.</p>
+  </div><div class="b-held"><span><b>Pertanyaan baru:</b> <i lang="en">How do you handle production incidents?</i></span><button class="btn sm">Lihat</button></div><div class="b-ovf">
+  <div class="line"><span class="seg sm" data-new><b>Lengkap</b><span>Lebih pendek</span><span>Poin</span></span>
+    <span class="grow"></span><button class="btn sm">Ulangi</button><button class="btn sm pri">Jawab <kbd>&#8984;&#8679;1</kbd></button></div>
+  <div class="line toggles"><span class="tgl"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-shield"/></svg> Proteksi aktif</span><span class="tgl">Otomatis <span class="sw on" aria-hidden="true"></span></span>
+    <span class="tgl"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-chat"/></svg> Transkrip</span><span class="tgl"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-pointer"/></svg> Tembus klik</span>
+    <span class="grow"></span><span class="tgl" title="Sembunyikan overlay"><svg class="ic " width="15" height="15" aria-hidden="true"><use href="#i-minus"/></svg></span></div>
+</div></div></div><p class="note"><b>Sudah ada di app:</b> status, proteksi, otomatis, transkrip, tembus klik, sembunyikan, ulangi, jawab, pemberitahuan pertanyaan baru.<br><b>Perlu fungsi baru:</b> timer, meter mini, akhiri sesi, pilihan Lengkap / Lebih pendek / Poin.</p></figure><figure><figcaption>Overlay: konfirmasi akhiri <span>480 &#215; 460, terang</span></figcaption><div class="ovwrap bright"><div class="hud b light"><div class="b-ovh"><svg class="ic dim" width="14" height="14" aria-hidden="true"><use href="#i-grip"/></svg><span class="b-chip"><span class="st st-listen"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-dot"/></svg><b>Mendengarkan</b></span></span>
+    <span class="chan" data-new><small>Anda</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="on" style="height:6px;width:3px"></i><i class="on" style="height:9px;width:3px"></i><i class="on" style="height:13px;width:3px"></i><i class="on" style="height:8px;width:3px"></i><i class="" style="height:4px;width:3px"></i><i class="" style="height:4px;width:3px"></i></span></span>
+    <span class="chan" data-new><small>Mereka</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="on" style="height:7px;width:3px"></i><i class="on" style="height:11px;width:3px"></i><i class="on" style="height:8px;width:3px"></i><i class="on" style="height:14px;width:3px"></i><i class="on" style="height:10px;width:3px"></i><i class="on" style="height:5px;width:3px"></i></span></span>
+    <span class="grow"></span><span class="time" data-new>12:05</span>
+    <button class="btn sm" data-new><svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-stop"/></svg> Akhiri</button></div>
+  <div class="b-ovb">
+    <p class="q"><span>Ditanya</span> <i lang="en">Why do you want to join our team?</i></p>
+    <p class="b-cue"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-koma"/></svg> Mulai dengan</p>
+    <p class="b-open" lang="en">I want to join because your team ships the kind of low-latency tools I enjoy building.</p>
+    <p class="b-rest" lang="en">In my last role I cut p95 latency by 40 percent by moving the hot path to Rust, and I&#8217;d like to do that again with people who care about it as much as I do.</p>
+  </div><div class="b-confirm" data-new role="alertdialog" aria-label="Akhiri sesi">
+  <b>Akhiri sesi sekarang?</b><p>Transkrip dan jawaban tersimpan di Riwayat.</p>
+  <div><button class="btn">Lanjutkan sesi</button><button class="btn danger">Akhiri sesi</button></div></div></div></div><p class="note"><b>Sudah ada di app:</b> jawaban tetap terbaca di belakang konfirmasi.<br><b>Perlu fungsi baru:</b> akhiri sesi dari overlay, mode terang.</p></figure></div></div></section><section class="dir" id="sinyal"><div class="wrap">
+<h2>C. Sinyal: satu konsol, tanpa pindah halaman</h2><p class="idea">Satu layar konsol. Home menggambar jalur dari suara sampai overlay, sehingga bagian yang putus langsung terlihat. Riwayat dan Pengaturan dibuka sebagai laci, perintah lewat &#8984;K. Overlay punya rel tombol di kiri.</p><div class="kit"><div class="icon-app" style="background:#12291f;color:#cbe86b"><svg class="ic " width="40" height="40" aria-hidden="true"><use href="#i-sinyal"/></svg></div><div class="wm"><span style="font-family:ui-monospace,Menlo,monospace;font-weight:700;letter-spacing:.28em">RYA</span></div><div class="sws"><span><i style="background:#101715"></i>latar</span><span><i style="background:#e9f2ed"></i>teks</span><span><i style="background:#cbe86b"></i>limau</span><span><i style="background:#7fd8b0"></i>ok</span><span><i style="background:#f2f5f1"></i>terang</span></div><p class="fonts">Avenir Next untuk isi, SF Mono untuk waktu dan status. Bentuk khas: titik, garis, titik.</p></div>
+<figure><figcaption>Home, siap <span>980 &#215; 820</span></figcaption><div class="win c dark"><header class="c-tool"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="c-brand"><svg class="ic acc" width="20" height="20" aria-hidden="true"><use href="#i-sinyal"/></svg> RYA</span><span class="c-cmd" data-new><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-search"/></svg> Cari atau jalankan perintah <kbd>&#8984;K</kbd></span><span class="grow"></span><button class="btn ghost" data-new><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-clock"/></svg> Riwayat</button><button class="btn ghost" data-new><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-gear"/></svg> Pengaturan</button></header>
+<div class="c-body">
+  <section class="c-main">
+    <h1>Semua siap.</h1>
+    <p class="c-sub">Jalur dari suara sampai layar Anda.</p>
+    <ol class="c-chain" data-new><li><span class="c-node"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-mic"/></svg></span><div><b>Mikrofon Anda</b><span>Default sistem, dipilih saat cek audio</span></div><em><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg> Diizinkan</em></li><li><span class="c-node"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-wave"/></svg></span><div><b>Audio pewawancara</b><span>Perekaman layar aktif. Suaranya diuji saat cek audio.</span></div><em><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg> Diizinkan</em></li><li><span class="c-node"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-text"/></svg></span><div><b>Transkripsi</b><span>Apple Speech, diproses di Mac ini</span></div><em><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg> Siap</em></li><li><span class="c-node"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-pen"/></svg></span><div><b>Penulis jawaban</b><span>ChatGPT / Codex, jawaban muncul sekaligus</span></div><em><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg> Masuk</em></li><li><span class="c-node"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-screen"/></svg></span><div><b>Overlay</b><span>Proteksi aktif. Uji dulu di aplikasi rapat.</span></div><em><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg> Tampil</em></li></ol>
+  </section>
+  <aside class="c-insp" data-new>
+    <h3>Sesi ini</h3>
+    <label class="c-f"><span>Jenis sesi</span><span class="input">Wawancara kerja <svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-chev"/></svg></span></label>
+    <label class="c-f"><span>Posisi</span><span class="input">Backend Engineer</span></label>
+    <label class="c-f"><span>Perusahaan</span><span class="input">Lumbung Data</span></label>
+    <div class="c-f"><span>Bahasa percakapan</span><span class="seg"><b>English</b><span>Indonesia</span></span></div>
+    <div class="c-line"><span>Jawaban otomatis</span><span>Aktif <span class="sw on" aria-hidden="true"></span></span></div>
+    <h3>Bahan</h3>
+    <div class="c-line"><span>CV / profil</span><span><svg class="ic ok" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg> cv.pdf</span></div>
+    <div class="c-line"><span>Info lowongan</span><button class="btn sm">Tempel</button></div>
+    <div class="c-line"><span>Bank jawaban</span><button class="btn sm">Impor</button></div>
+    <p class="sub">Keduanya tidak wajib.</p>
+  </aside>
+</div>
+<div class="bar"><span class="grow sub">Overlay <kbd>&#8984;\</kbd></span><button class="btn lg">Latihan dulu</button>
+  <button class="btn lg pri">Mulai sesi <kbd data-new>&#8984;&#8617;</kbd></button></div>
+</div><p class="note"><b>Sudah ada di app:</b> semua status dan isian, latihan, mulai sesi.<br><b>Perlu fungsi baru:</b> jalur sinyal, panel sesi di kanan, palet &#8984;K, laci Riwayat dan Pengaturan, &#8984;&#8617;.</p></figure><figure><figcaption>Sesi berjalan <span>980 &#215; 820</span></figcaption><div class="win c dark"><header class="c-tool"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="c-brand"><svg class="ic acc" width="20" height="20" aria-hidden="true"><use href="#i-sinyal"/></svg> RYA</span><span class="c-state"><span class="st st-listen"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-dot"/></svg><b>Mendengarkan</b></span><span class="time">12:05</span></span><span class="grow"></span><button class="btn ghost" data-new><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-clock"/></svg> Riwayat</button><button class="btn ghost" data-new><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-gear"/></svg> Pengaturan</button><button class="btn danger"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-stop"/></svg> Akhiri sesi&#8230;</button></header>
+<div class="c-body live">
+  <section class="c-main">
+    <h2>Backend Engineer &#183; Lumbung Data</h2>
+    <div class="c-ch" data-new><div><b>Anda</b><span><svg class="ic ok" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg> Terhubung</span></div><svg class="c-trace" width="576" height="48" viewBox="0 0 576 48" role="img" aria-label="Level suara 30 detik terakhir"><rect x="0" y="20" width="3" height="8" rx="1.5"/><rect x="6" y="17" width="3" height="14" rx="1.5"/><rect x="12" y="13" width="3" height="22" rx="1.5"/><rect x="18" y="15" width="3" height="18" rx="1.5"/><rect x="24" y="21" width="3" height="6" rx="1.5"/><rect x="30" y="22" width="3" height="4" rx="1.5"/><rect x="36" y="11" width="3" height="26" rx="1.5"/><rect x="42" y="4" width="3" height="40" rx="1.5"/><rect x="48" y="14" width="3" height="20" rx="1.5"/><rect x="54" y="22" width="3" height="4" rx="1.5"/><rect x="60" y="22" width="3" height="4" rx="1.5"/><rect x="66" y="16" width="3" height="16" rx="1.5"/><rect x="72" y="12" width="3" height="24" rx="1.5"/><rect x="78" y="6" width="3" height="36" rx="1.5"/><rect x="84" y="20" width="3" height="8" rx="1.5"/><rect x="90" y="17" width="3" height="14" rx="1.5"/><rect x="96" y="9" width="3" height="30" rx="1.5"/><rect x="102" y="5" width="3" height="38" rx="1.5"/><rect x="108" y="21" width="3" height="6" rx="1.5"/><rect x="114" y="22" width="3" height="4" rx="1.5"/><rect x="120" y="18" width="3" height="12" rx="1.5"/><rect x="126" y="4" width="3" height="40" rx="1.5"/><rect x="132" y="7" width="3" height="34" rx="1.5"/><rect x="138" y="19" width="3" height="10" rx="1.5"/><rect x="144" y="22" width="3" height="4" rx="1.5"/><rect x="150" y="22" width="3" height="4" rx="1.5"/><rect x="156" y="8" width="3" height="32" rx="1.5"/><rect x="162" y="6" width="3" height="36" rx="1.5"/><rect x="168" y="17" width="3" height="14" rx="1.5"/><rect x="174" y="20" width="3" height="8" rx="1.5"/><rect x="180" y="9" width="3" height="30" rx="1.5"/><rect x="186" y="13" width="3" height="22" rx="1.5"/><rect x="192" y="15" width="3" height="18" rx="1.5"/><rect x="198" y="22" width="3" height="4" rx="1.5"/><rect x="204" y="22" width="3" height="4" rx="1.5"/><rect x="210" y="11" width="3" height="26" rx="1.5"/><rect x="216" y="7" width="3" height="34" rx="1.5"/><rect x="222" y="14" width="3" height="20" rx="1.5"/><rect x="228" y="22" width="3" height="4" rx="1.5"/><rect x="234" y="22" width="3" height="4" rx="1.5"/><rect x="240" y="16" width="3" height="16" rx="1.5"/><rect x="246" y="12" width="3" height="24" rx="1.5"/><rect x="252" y="17" width="3" height="14" rx="1.5"/><rect x="258" y="20" width="3" height="8" rx="1.5"/><rect x="264" y="17" width="3" height="14" rx="1.5"/><rect x="270" y="13" width="3" height="22" rx="1.5"/><rect x="276" y="5" width="3" height="38" rx="1.5"/><rect x="282" y="21" width="3" height="6" rx="1.5"/><rect x="288" y="22" width="3" height="4" rx="1.5"/><rect x="294" y="18" width="3" height="12" rx="1.5"/><rect x="300" y="4" width="3" height="40" rx="1.5"/><rect x="306" y="14" width="3" height="20" rx="1.5"/><rect x="312" y="19" width="3" height="10" rx="1.5"/><rect x="318" y="22" width="3" height="4" rx="1.5"/><rect x="324" y="16" width="3" height="16" rx="1.5"/><rect x="330" y="8" width="3" height="32" rx="1.5"/><rect x="336" y="6" width="3" height="36" rx="1.5"/><rect x="342" y="20" width="3" height="8" rx="1.5"/><rect x="348" y="20" width="3" height="8" rx="1.5"/><rect x="354" y="9" width="3" height="30" rx="1.5"/><rect x="360" y="5" width="3" height="38" rx="1.5"/><rect x="366" y="15" width="3" height="18" rx="1.5"/><rect x="372" y="22" width="3" height="4" rx="1.5"/><rect x="378" y="18" width="3" height="12" rx="1.5"/><rect x="384" y="11" width="3" height="26" rx="1.5"/><rect x="390" y="7" width="3" height="34" rx="1.5"/><rect x="396" y="19" width="3" height="10" rx="1.5"/><rect x="402" y="22" width="3" height="4" rx="1.5"/><rect x="408" y="22" width="3" height="4" rx="1.5"/><rect x="414" y="8" width="3" height="32" rx="1.5"/><rect x="420" y="12" width="3" height="24" rx="1.5"/><rect x="426" y="17" width="3" height="14" rx="1.5"/><rect x="432" y="20" width="3" height="8" rx="1.5"/><rect x="438" y="17" width="3" height="14" rx="1.5"/><rect x="444" y="13" width="3" height="22" rx="1.5"/><rect x="450" y="15" width="3" height="18" rx="1.5"/><rect x="456" y="21" width="3" height="6" rx="1.5"/><rect x="462" y="22" width="3" height="4" rx="1.5"/><rect x="468" y="11" width="3" height="26" rx="1.5"/><rect x="474" y="4" width="3" height="40" rx="1.5"/><rect x="480" y="14" width="3" height="20" rx="1.5"/><rect x="486" y="22" width="3" height="4" rx="1.5"/><rect x="492" y="22" width="3" height="3" rx="1.5"/><rect x="498" y="22" width="3" height="3" rx="1.5"/><rect x="504" y="22" width="3" height="3" rx="1.5"/><rect x="510" y="22" width="3" height="3" rx="1.5"/><rect x="516" y="22" width="3" height="3" rx="1.5"/><rect x="522" y="22" width="3" height="3" rx="1.5"/><rect x="528" y="22" width="3" height="3" rx="1.5"/><rect x="534" y="22" width="3" height="3" rx="1.5"/><rect x="540" y="22" width="3" height="3" rx="1.5"/><rect x="546" y="22" width="3" height="3" rx="1.5"/><rect x="552" y="22" width="3" height="3" rx="1.5"/><rect x="558" y="22" width="3" height="3" rx="1.5"/><rect x="564" y="22" width="3" height="3" rx="1.5"/><rect x="570" y="22" width="3" height="3" rx="1.5"/></svg></div>
+    <div class="c-ch" data-new><div><b>Pewawancara</b><span><svg class="ic ok" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg> Terhubung</span></div><svg class="c-trace" width="576" height="48" viewBox="0 0 576 48" role="img" aria-label="Level suara 30 detik terakhir"><rect x="0" y="22" width="3" height="4" rx="1.5"/><rect x="6" y="22" width="3" height="4" rx="1.5"/><rect x="12" y="11" width="3" height="26" rx="1.5"/><rect x="18" y="7" width="3" height="34" rx="1.5"/><rect x="24" y="14" width="3" height="20" rx="1.5"/><rect x="30" y="22" width="3" height="4" rx="1.5"/><rect x="36" y="22" width="3" height="4" rx="1.5"/><rect x="42" y="16" width="3" height="16" rx="1.5"/><rect x="48" y="12" width="3" height="24" rx="1.5"/><rect x="54" y="17" width="3" height="14" rx="1.5"/><rect x="60" y="20" width="3" height="8" rx="1.5"/><rect x="66" y="17" width="3" height="14" rx="1.5"/><rect x="72" y="13" width="3" height="22" rx="1.5"/><rect x="78" y="5" width="3" height="38" rx="1.5"/><rect x="84" y="21" width="3" height="6" rx="1.5"/><rect x="90" y="22" width="3" height="4" rx="1.5"/><rect x="96" y="18" width="3" height="12" rx="1.5"/><rect x="102" y="4" width="3" height="40" rx="1.5"/><rect x="108" y="14" width="3" height="20" rx="1.5"/><rect x="114" y="19" width="3" height="10" rx="1.5"/><rect x="120" y="22" width="3" height="4" rx="1.5"/><rect x="126" y="16" width="3" height="16" rx="1.5"/><rect x="132" y="8" width="3" height="32" rx="1.5"/><rect x="138" y="6" width="3" height="36" rx="1.5"/><rect x="144" y="20" width="3" height="8" rx="1.5"/><rect x="150" y="20" width="3" height="8" rx="1.5"/><rect x="156" y="9" width="3" height="30" rx="1.5"/><rect x="162" y="5" width="3" height="38" rx="1.5"/><rect x="168" y="15" width="3" height="18" rx="1.5"/><rect x="174" y="22" width="3" height="4" rx="1.5"/><rect x="180" y="18" width="3" height="12" rx="1.5"/><rect x="186" y="11" width="3" height="26" rx="1.5"/><rect x="192" y="7" width="3" height="34" rx="1.5"/><rect x="198" y="19" width="3" height="10" rx="1.5"/><rect x="204" y="22" width="3" height="4" rx="1.5"/><rect x="210" y="22" width="3" height="4" rx="1.5"/><rect x="216" y="8" width="3" height="32" rx="1.5"/><rect x="222" y="12" width="3" height="24" rx="1.5"/><rect x="228" y="17" width="3" height="14" rx="1.5"/><rect x="234" y="20" width="3" height="8" rx="1.5"/><rect x="240" y="17" width="3" height="14" rx="1.5"/><rect x="246" y="13" width="3" height="22" rx="1.5"/><rect x="252" y="15" width="3" height="18" rx="1.5"/><rect x="258" y="21" width="3" height="6" rx="1.5"/><rect x="264" y="22" width="3" height="4" rx="1.5"/><rect x="270" y="11" width="3" height="26" rx="1.5"/><rect x="276" y="4" width="3" height="40" rx="1.5"/><rect x="282" y="14" width="3" height="20" rx="1.5"/><rect x="288" y="22" width="3" height="4" rx="1.5"/><rect x="294" y="22" width="3" height="4" rx="1.5"/><rect x="300" y="16" width="3" height="16" rx="1.5"/><rect x="306" y="12" width="3" height="24" rx="1.5"/><rect x="312" y="6" width="3" height="36" rx="1.5"/><rect x="318" y="20" width="3" height="8" rx="1.5"/><rect x="324" y="17" width="3" height="14" rx="1.5"/><rect x="330" y="9" width="3" height="30" rx="1.5"/><rect x="336" y="5" width="3" height="38" rx="1.5"/><rect x="342" y="21" width="3" height="6" rx="1.5"/><rect x="348" y="22" width="3" height="4" rx="1.5"/><rect x="354" y="18" width="3" height="12" rx="1.5"/><rect x="360" y="4" width="3" height="40" rx="1.5"/><rect x="366" y="7" width="3" height="34" rx="1.5"/><rect x="372" y="19" width="3" height="10" rx="1.5"/><rect x="378" y="22" width="3" height="4" rx="1.5"/><rect x="384" y="22" width="3" height="4" rx="1.5"/><rect x="390" y="8" width="3" height="32" rx="1.5"/><rect x="396" y="6" width="3" height="36" rx="1.5"/><rect x="402" y="17" width="3" height="14" rx="1.5"/><rect x="408" y="20" width="3" height="8" rx="1.5"/><rect x="414" y="9" width="3" height="30" rx="1.5"/><rect x="420" y="13" width="3" height="22" rx="1.5"/><rect x="426" y="15" width="3" height="18" rx="1.5"/><rect x="432" y="22" width="3" height="4" rx="1.5"/><rect x="438" y="22" width="3" height="4" rx="1.5"/><rect x="444" y="11" width="3" height="26" rx="1.5"/><rect x="450" y="7" width="3" height="34" rx="1.5"/><rect x="456" y="14" width="3" height="20" rx="1.5"/><rect x="462" y="22" width="3" height="4" rx="1.5"/><rect x="468" y="22" width="3" height="4" rx="1.5"/><rect x="474" y="16" width="3" height="16" rx="1.5"/><rect x="480" y="12" width="3" height="24" rx="1.5"/><rect x="486" y="17" width="3" height="14" rx="1.5"/><rect x="492" y="20" width="3" height="8" rx="1.5"/><rect x="498" y="17" width="3" height="14" rx="1.5"/><rect x="504" y="13" width="3" height="22" rx="1.5"/><rect x="510" y="5" width="3" height="38" rx="1.5"/><rect x="516" y="21" width="3" height="6" rx="1.5"/><rect x="522" y="22" width="3" height="4" rx="1.5"/><rect x="528" y="18" width="3" height="12" rx="1.5"/><rect x="534" y="4" width="3" height="40" rx="1.5"/><rect x="540" y="14" width="3" height="20" rx="1.5"/><rect x="546" y="19" width="3" height="10" rx="1.5"/><rect x="552" y="22" width="3" height="4" rx="1.5"/><rect x="558" y="16" width="3" height="16" rx="1.5"/><rect x="564" y="8" width="3" height="32" rx="1.5"/><rect x="570" y="6" width="3" height="36" rx="1.5"/></svg></div>
+    <h3>Catatan jalannya sesi</h3>
+    <table class="c-log" data-new><tbody><tr><td>11:58</td><td><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg> Saran tampil di overlay</td><td>6,2 dtk</td></tr><tr><td>11:52</td><td><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-chat"/></svg> Pertanyaan 3 terdeteksi</td><td></td></tr><tr><td>06:47</td><td><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg> Saran tampil di overlay</td><td>6,8 dtk</td></tr><tr><td>06:40</td><td><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-chat"/></svg> Pertanyaan 2 terdeteksi</td><td></td></tr><tr><td>02:20</td><td><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg> Saran tampil di overlay</td><td>5,9 dtk</td></tr><tr><td>02:14</td><td><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-chat"/></svg> Pertanyaan 1 terdeteksi</td><td></td></tr><tr><td>00:00</td><td><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-dot"/></svg> Sesi dimulai</td><td></td></tr></tbody></table>
+    <p class="sub">Isi percakapan hanya tampil di overlay, karena jendela ini tidak diproteksi.</p>
+  </section>
+  <aside class="c-insp">
+    <h3>Saat berjalan</h3>
+    <div class="c-line"><span>Jawaban otomatis</span><span>Aktif <span class="sw on" aria-hidden="true"></span></span></div>
+    <div class="c-line"><span>Overlay</span><span>Tampil</span></div>
+    <div class="c-line"><span>Proteksi</span><span><svg class="ic ok" width="13" height="13" aria-hidden="true"><use href="#i-shield"/></svg> Aktif</span></div>
+    <div data-new><div class="c-line"><span>Tembus klik</span><span>Mati <span class="sw " aria-hidden="true"></span></span></div></div>
+    <h3>Pintasan</h3>
+    <div class="c-line"><span>Jawab sekarang</span><span><kbd>&#8984;&#8679;1</kbd></span></div>
+    <div class="c-line"><span>Tampilkan overlay</span><span><kbd>&#8984;&#92;</kbd></span></div>
+    <div class="c-line"><span>Tembus klik</span><span><kbd>&#8984;&#8679;I</kbd></span></div>
+    <div class="c-line"><span>Proteksi</span><span><kbd>&#8984;&#8679;H</kbd></span></div>
+  </aside>
+</div>
+<div class="bar"><span class="grow sub">Transkrip dan jawaban tersimpan di Riwayat.</span></div>
+</div><p class="note"><b>Sudah ada di app:</b> status, timer, level suara, koneksi, jawaban otomatis, overlay, proteksi, pintasan, akhiri sesi (tetap dengan konfirmasi).<br><b>Perlu fungsi baru:</b> grafik level 30 detik dan catatan waktu (dihitung di frontend dari event), tembus klik di layar ini.</p></figure><div class="pair"><figure><figcaption>Overlay: pertanyaan dan saran <span>480 &#215; 460, gelap</span></figcaption><div class="ovwrap"><div class="hud c dark"><div class="c-ovh"><svg class="ic dim" width="14" height="14" aria-hidden="true"><use href="#i-grip"/></svg><svg class="ic acc" width="18" height="18" aria-hidden="true"><use href="#i-sinyal"/></svg><span class="st st-listen"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-dot"/></svg><b>Mendengarkan</b></span>
+  <span class="grow"></span><span class="chan" data-new><small>Anda</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="on" style="height:6px;width:3px"></i><i class="on" style="height:9px;width:3px"></i><i class="on" style="height:13px;width:3px"></i><i class="on" style="height:8px;width:3px"></i><i class="" style="height:4px;width:3px"></i><i class="" style="height:4px;width:3px"></i></span></span>
+  <span class="chan" data-new><small>Mereka</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="on" style="height:7px;width:3px"></i><i class="on" style="height:11px;width:3px"></i><i class="on" style="height:8px;width:3px"></i><i class="on" style="height:14px;width:3px"></i><i class="on" style="height:10px;width:3px"></i><i class="on" style="height:5px;width:3px"></i></span></span><span class="time" data-new>12:05</span></div>
+  <div class="c-mid"><nav class="c-rail"><button class="c-key pri"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-spark"/></svg><span>Jawab</span><kbd>&#8984;&#8679;1</kbd></button><button class="c-key "><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-redo"/></svg><span>Ulangi</span></button><button class="c-key " data-new><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-short"/></svg><span>Pendek</span></button><button class="c-key " data-new><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-list"/></svg><span>Poin</span></button><span class="grow"></span><button class="c-key danger" data-new><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-stop"/></svg><span>Akhiri</span></button></nav>
+    <div class="c-ans">
+      <p class="q"><span>Ditanya</span> <i lang="en">Why do you want to join our team?</i></p>
+      <p class="c-cue">Mulai dengan</p>
+      <p class="c-open" lang="en">I want to join because your team ships the kind of low-latency tools I enjoy building.</p>
+      <ol lang="en" data-new><li>Cut <b>p95 latency by 40 percent</b> in my last role.</li>
+        <li>Did it by moving the <b>hot path to Rust</b>.</li>
+        <li>Want to do it again with people who <b>care about it</b>.</li></ol>
+    </div></div><div class="c-ovf"><span class="tgl"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-shield"/></svg> Proteksi aktif</span><span class="tgl">Otomatis <span class="sw on" aria-hidden="true"></span></span>
+  <span class="tgl"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-chat"/></svg> Transkrip</span><span class="tgl"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-pointer"/></svg> Tembus klik</span><span class="grow"></span>
+  <span class="tgl" title="Sembunyikan overlay"><svg class="ic " width="15" height="15" aria-hidden="true"><use href="#i-minus"/></svg></span></div></div></div><p class="note"><b>Sudah ada di app:</b> status, jawab, ulangi, proteksi, otomatis, transkrip, tembus klik, sembunyikan. Format poin ada di persiapan.<br><b>Perlu fungsi baru:</b> rel tombol, timer, meter, Pendek dan Poin di tengah sesi, kata kunci tebal (perlu aturan prompt), akhiri.</p></figure><figure><figcaption>Overlay: bermasalah <span>480 &#215; 460, terang</span></figcaption><div class="ovwrap bright"><div class="hud c light"><div class="c-ovh"><svg class="ic dim" width="14" height="14" aria-hidden="true"><use href="#i-grip"/></svg><svg class="ic acc" width="18" height="18" aria-hidden="true"><use href="#i-sinyal"/></svg><span class="st st-bad"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-tri"/></svg><b>Bermasalah</b></span>
+  <span class="grow"></span><span class="chan" data-new><small>Anda</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="on" style="height:6px;width:3px"></i><i class="on" style="height:9px;width:3px"></i><i class="on" style="height:13px;width:3px"></i><i class="on" style="height:8px;width:3px"></i><i class="" style="height:4px;width:3px"></i><i class="" style="height:4px;width:3px"></i></span></span>
+  <span class="chan" data-new><small>Mereka</small><span class="meter" style="gap:2px;height:14px" role="img" aria-label="Level suara"><i class="" style="height:4px;width:3px"></i><i class="" style="height:4px;width:3px"></i><i class="" style="height:4px;width:3px"></i><i class="" style="height:4px;width:3px"></i><i class="" style="height:4px;width:3px"></i><i class="" style="height:4px;width:3px"></i></span></span><span class="time" data-new>12:05</span></div>
+  <div class="c-mid"><nav class="c-rail"><button class="c-key pri"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-spark"/></svg><span>Jawab</span><kbd>&#8984;&#8679;1</kbd></button><button class="c-key "><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-redo"/></svg><span>Ulangi</span></button><button class="c-key " data-new><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-short"/></svg><span>Pendek</span></button><button class="c-key " data-new><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-list"/></svg><span>Poin</span></button><span class="grow"></span><button class="c-key danger" data-new><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-stop"/></svg><span>Akhiri</span></button></nav>
+    <div class="c-ans">
+      <div class="c-err" role="alert" data-new><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-tri"/></svg><div><b>Suara pewawancara tidak terbaca</b>
+        <p>Akhiri sesi, lalu mulai lagi. Saran terakhir tetap bisa dibaca.</p>
+        <small lang="en">detail: The interviewer audio stopped transcribing&#8230;</small></div></div>
+      <p class="q"><span>Ditanya</span> <i lang="en">Why do you want to join our team?</i></p>
+      <p class="c-cue">Mulai dengan</p>
+      <p class="c-open" lang="en">I want to join because your team ships the kind of low-latency tools I enjoy building.</p>
+    </div></div><div class="c-ovf"><span class="tgl"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-shield"/></svg> Proteksi aktif</span><span class="tgl">Otomatis <span class="sw on" aria-hidden="true"></span></span>
+  <span class="tgl"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-chat"/></svg> Transkrip</span><span class="tgl"><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-pointer"/></svg> Tembus klik</span><span class="grow"></span>
+  <span class="tgl" title="Sembunyikan overlay"><svg class="ic " width="15" height="15" aria-hidden="true"><use href="#i-minus"/></svg></span></div></div></div><p class="note"><b>Sudah ada di app:</b> pesan galat sesi tampil di overlay, saran terakhir tetap ada.<br><b>Perlu fungsi baru:</b> label status Bermasalah, kalimat galat berbahasa Indonesia, mode terang.</p></figure></div></div></section></main>
+</body></html>

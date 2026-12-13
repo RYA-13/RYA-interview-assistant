@@ -147,7 +147,7 @@ export function SettingsView({ overlay, shortcuts, onShortcuts, onChanged, ...ov
 
   return (
     <>
-      <h1 className="mb-4 font-serif text-[28px] leading-9 font-medium">{t("nav.settings")}</h1>
+      <h1 className="mb-4 text-[28px] leading-9 font-medium">{t("nav.settings")}</h1>
       <Section title={t("prefs.answerAi")}><SettingsTab onChanged={onChanged} /></Section>
       <Section title={t("prefs.transcription")}><SpeechEngineCard onChanged={onChanged} /></Section>
       <Section title={t("prefs.overlay")}><OverlaySection overlay={overlay} {...overlayActions} /></Section>

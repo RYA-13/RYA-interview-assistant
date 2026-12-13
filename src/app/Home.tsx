@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
-import { TriangleAlert } from "lucide-react";
+import { AudioLines, Check, Circle, Mic, Monitor, PenLine, TriangleAlert, Type, type LucideIcon } from "lucide-react";
 
-import { commands, type OverlayState } from "../bindings";
+import { commands, type OverlayState, type PermissionState } from "../bindings";
+import { Segmented } from "../ui/Segmented";
+import { Switch } from "../ui/Switch";
 import { formatIpcError } from "../utils/error";
 import { missingPermissions, PermissionGuide } from "./PermissionGuide";
-import type { SessionDraft } from "./sessionDraft";
+import { LANGUAGES, MODES, type SessionDraft } from "./sessionDraft";
 import type { Readiness } from "./useReadiness";
 
 /** How many things must be fixed before a session can work. */
@@ -18,6 +20,7 @@ export function blockerCount(readiness: Readiness): number {
 
 interface HomeProps {
   draft: SessionDraft;
+  setDraft: Dispatch<SetStateAction<SessionDraft>>;
   readiness: Readiness;
   overlay: OverlayState;
   onPrepare: () => void;
@@ -27,21 +30,21 @@ interface HomeProps {
   onToggleProtection: () => void;
 }
 
+type Tone = "ok" | "later" | "warn" | "blocked";
+
 export function Home({
-  draft, readiness, overlay, onPrepare, onSettings, onRecheck, onToggleOverlay, onToggleProtection,
+  draft, setDraft, readiness, overlay, onPrepare, onSettings, onRecheck, onToggleOverlay, onToggleProtection,
 }: HomeProps) {
   const { t } = useTranslation();
   const [signingIn, setSigningIn] = useState(false);
   const [signInError, setSignInError] = useState("");
   const blockers = blockerCount(readiness);
   const translate = draft.mode === "Translate";
-  const { provider } = readiness;
+  const { provider, permissions, engine } = readiness;
   const providerName = provider ? t(`settings.providers.${provider}`) : "";
   const accountProvider = provider === "Codex" || provider === "ClaudeCode" || provider === "Antigravity"
     ? provider : null;
-  const target = translate ? "" : draft.role.trim() && draft.company.trim()
-    ? t("home.roleAt", { role: draft.role.trim(), company: draft.company.trim() })
-    : draft.role.trim() || draft.company.trim();
+  const edit = (patch: Partial<SessionDraft>) => setDraft((current) => ({ ...current, ...patch }));
 
   async function signIn() {
     if (!accountProvider) return;
@@ -57,115 +60,180 @@ export function Home({
     }
   }
 
-  const permissionsOk = readiness.permissions !== null && missingPermissions(readiness.permissions).length === 0;
-  const ready = [
-    permissionsOk && { name: t("home.permissions"), detail: t("home.permissionsOk") },
-    readiness.transcriptionReady && readiness.engine && {
-      name: t("home.transcription"), detail: t(`home.engine.${readiness.engine}`),
-    },
-    readiness.writerReady && { name: t("home.writer"), detail: providerName },
-    overlay.visible && overlay.content_protected && { name: t("home.overlay"), detail: t("home.overlayOk") },
-    !translate && readiness.hasResume && { name: t("home.resume"), detail: t("home.resumeOk") },
-  ].filter((item) => !!item);
+  // "Not asked yet" is not a problem: macOS asks when the session starts.
+  const access = (state: PermissionState | undefined): [Tone, string] =>
+    state === "Granted" ? ["ok", t("chain.allowed")]
+      : state === undefined ? ["later", t("chain.unchecked")]
+        : state === "NotDetermined" ? ["later", t("chain.askedLater")]
+          : ["blocked", t("chain.denied")];
+
+  const speechBlocked = !!permissions?.speech_required
+    && permissions.speech_recognition !== "Granted" && permissions.speech_recognition !== "NotDetermined";
+  const transcription: [Tone, string] = speechBlocked || readiness.transcriptionReady === false
+    ? ["blocked", t(engine === "ElevenLabs" ? "chain.noKey" : "chain.denied")]
+    : readiness.transcriptionReady ? ["ok", t("chain.ready")] : ["later", t("chain.unchecked")];
+  const writer: [Tone, string] = readiness.writerReady === false
+    ? ["blocked", t(accountProvider ? "chain.signedOut" : "chain.noKey")]
+    : readiness.writerReady ? ["ok", t(accountProvider ? "chain.signedIn" : "chain.ready")]
+      : ["later", t("chain.unchecked")];
 
   return (
-    <div className="pt-6">
-      <h1 className="font-serif text-[36px] leading-[44px] font-medium tracking-[-0.01em]">
-        {!readiness.loaded ? t("home.checking") : blockers === 0 ? t("home.ready")
-          : blockers === 1 ? t("home.oneBlocker") : t("home.manyBlockers", { total: blockers })}
-      </h1>
-      <p className="mt-3.5 max-w-[56ch] font-serif text-lg leading-[30px] text-muted">
-        {t(`workspace.modes.${draft.mode}.title`)}
-        {target && <> {t("home.for")} <b className="font-semibold text-ink">{target}</b></>}
-        , {t("home.inLanguage", { language: t(`home.languageName.${draft.language}`) })}
-        {!translate && <>, {t("home.autoAnswer")}{" "}
-          <b className="font-semibold text-ink">{t(draft.autoAnswer ? "home.on" : "home.off")}</b></>}
-        .{" "}
-        <button type="button" className="font-sans text-sm text-accent underline underline-offset-2" onClick={onPrepare}>
-          {t("home.edit")}
-        </button>
-      </p>
+    <div className="flex min-h-0 flex-1">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-9 py-6">
+        <h1 className="text-[32px] leading-10 font-semibold">
+          {!readiness.loaded ? t("home.checking") : blockers === 0 ? t("home.ready")
+            : blockers === 1 ? t("home.oneBlocker") : t("home.manyBlockers", { total: blockers })}
+        </h1>
+        <p className="mt-0.5 text-muted">{t("chain.intro")}</p>
 
-      <PermissionGuide onGranted={onRecheck} />
+        <PermissionGuide onGranted={onRecheck} />
 
-      {readiness.writerReady === false && provider && (
-        <Blocker title={t(accountProvider ? "home.signedOut" : "home.keyMissing", { provider: providerName })}
-          body={t("home.writerWhy")} error={signInError}>
-          {accountProvider ? (
-            <button type="button" className="btn btn-primary btn-large" disabled={signingIn} onClick={() => void signIn()}>
-              {signingIn ? t("settings.account.loggingIn") : t("home.signIn", { provider: providerName })}
-            </button>
-          ) : (
-            <button type="button" className="btn btn-primary btn-large" onClick={onSettings}>{t("home.addKey")}</button>
-          )}
-        </Blocker>
-      )}
-      {readiness.engine === "ElevenLabs" && readiness.transcriptionReady === false && (
-        <Blocker title={t("home.keyMissing", { provider: "ElevenLabs" })} body={t("home.transcriptionWhy")}>
-          <button type="button" className="btn btn-primary btn-large" onClick={onSettings}>{t("home.addKey")}</button>
-        </Blocker>
-      )}
-
-      <div className="mt-4">
-        {!translate && readiness.hasResume === false && (
-          <Warning title={t("home.noResume")} body={t("home.noResumeBody")} action={t("home.addResume")} onAction={onPrepare} />
-        )}
-        {!overlay.visible && (
-          <Warning title={t("home.overlayHidden")} body={t("home.overlayHiddenBody")} action={t("home.show")}
-            onAction={onToggleOverlay} />
-        )}
-        {!overlay.content_protected && (
-          <Warning title={t("home.unprotected")} body={t("home.unprotectedBody")} action={t("home.protect")}
-            onAction={onToggleProtection} />
-        )}
+        <ol aria-label={t("chain.label")} className="mt-5">
+          <Node icon={Mic} title={t("chain.mic")} detail={t("chain.micDetail")} state={access(permissions?.microphone)} />
+          <Node icon={AudioLines} title={t("chain.system")} detail={t("chain.systemDetail")}
+            state={access(permissions?.screen_recording)} />
+          <Node icon={Type} title={t("home.transcription")}
+            detail={engine ? t(`chain.engine.${engine}`) : ""} state={transcription}>
+            {engine === "ElevenLabs" && readiness.transcriptionReady === false && (
+              <button type="button" className="btn btn-primary" onClick={onSettings}>{t("home.addKey")}</button>
+            )}
+          </Node>
+          <Node icon={PenLine} title={t("home.writer")} detail={providerName} state={writer} error={signInError}>
+            {readiness.writerReady === false && (accountProvider ? (
+              <button type="button" className="btn btn-primary" disabled={signingIn} onClick={() => void signIn()}>
+                {signingIn ? t("settings.account.loggingIn") : t("home.signIn", { provider: providerName })}
+              </button>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={onSettings}>{t("home.addKey")}</button>
+            ))}
+          </Node>
+          <Node icon={Monitor} title={t("home.overlay")} last
+            detail={t(overlay.content_protected ? "chain.protected" : "chain.unprotected")}
+            state={!overlay.visible ? ["warn", t("live.hidden")]
+              : !overlay.content_protected ? ["warn", t("chain.exposed")] : ["ok", t("live.shown")]}>
+            {!overlay.visible && (
+              <button type="button" className="btn" onClick={onToggleOverlay}>{t("home.show")}</button>
+            )}
+            {!overlay.content_protected && (
+              <button type="button" className="btn" onClick={onToggleProtection}>{t("home.protect")}</button>
+            )}
+          </Node>
+        </ol>
       </div>
 
-      {ready.length > 0 && (
-        <section className="mt-9" aria-label={t("home.readyList")}>
-          <h2 className="mb-1.5 text-[13px] font-medium text-subtle">{t("home.readyList")}</h2>
-          <ul>
-            {ready.map((item) => (
-              <li key={item.name} className="flex gap-3 py-2">
-                <b className="w-[150px] flex-none font-medium">{item.name}</b>
-                <span className="text-muted">{item.detail}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <aside aria-label={t("inspector.title")}
+        className="w-[296px] flex-none overflow-y-auto border-l border-line bg-surface px-[18px] pb-5">
+        <h2 className="mt-4 mb-2 text-[13px] font-semibold text-muted">{t("inspector.title")}</h2>
+        <label className="block">
+          <span className="field-label">{t("inspector.mode")}</span>
+          <select className="field" value={draft.mode}
+            onChange={(event) => edit({ mode: event.target.value as SessionDraft["mode"] })}>
+            {MODES.map((mode) => <option key={mode} value={mode}>{t(`workspace.modes.${mode}.title`)}</option>)}
+          </select>
+        </label>
+        {!translate && (
+          <>
+            <label className="mt-2.5 block">
+              <span className="field-label">{t("inspector.role")}</span>
+              <input className="field" maxLength={120} value={draft.role}
+                onChange={(event) => edit({ role: event.target.value })} />
+            </label>
+            <label className="mt-2.5 block">
+              <span className="field-label">{t("inspector.company")}</span>
+              <input className="field" maxLength={120} value={draft.company}
+                onChange={(event) => edit({ company: event.target.value })} />
+            </label>
+          </>
+        )}
+        <div className="mt-2.5">
+          <span className="field-label" aria-hidden="true">{t("inspector.language")}</span>
+          <Segmented label={t("inspector.language")} value={draft.language}
+            onChange={(language) => edit({ language })}
+            options={LANGUAGES.map((value) => ({ value, label: t(`workspace.languages.${value}`) }))} />
+        </div>
+        {!translate && (
+          <div className="mt-2.5 flex min-h-[38px] items-center justify-between border-t border-line">
+            <span aria-hidden="true">{t("workspace.autoAnswer")}</span>
+            <Switch hideLabel label={t("workspace.autoAnswer")} checked={draft.autoAnswer}
+              onChange={(autoAnswer) => edit({ autoAnswer })} />
+          </div>
+        )}
+
+        {!translate && (
+          <>
+            <h2 className="mt-5 mb-1 text-[13px] font-semibold text-muted">{t("prep.sectionMaterial")}</h2>
+            <Material name={t("workspace.upload.resume")} present={readiness.hasResume === true}
+              value={readiness.resumeName || t("inspector.saved")} action={t("home.addResume")} onAction={onPrepare} />
+            <Material name={t("workspace.upload.vacancy")} present={readiness.hasJob === true}
+              value={t("inspector.saved")} action={t("prep.paste")} onAction={onPrepare} />
+            <Material name={t("workspace.upload.bank")} present={draft.answerBank.name !== ""}
+              value={draft.answerBank.name} action={t("prep.import")} onAction={onPrepare} />
+            {readiness.hasResume === false && <p className="mt-2 text-xs text-warn">{t("home.noResumeBody")}</p>}
+          </>
+        )}
+        <button type="button" className="btn mt-4 w-full" onClick={onPrepare}>{t("home.edit")}</button>
+      </aside>
     </div>
   );
 }
 
-function Blocker({ title, body, error, children }: {
+const TONE: Record<Tone, { ring: string; text: string; link: string }> = {
+  ok: { ring: "border-ok", text: "text-ok", link: "bg-ok" },
+  later: { ring: "border-dashed border-strong", text: "text-muted", link: "bg-line" },
+  warn: { ring: "border-warn", text: "text-warn", link: "bg-line" },
+  blocked: { ring: "border-bad", text: "text-bad", link: "bg-line" },
+};
+
+/** One stop on the way from voice to screen. Its state is a word and a shape, not only a colour. */
+function Node({ icon: Icon, title, detail, state: [tone, label], error, last, children }: {
+  icon: LucideIcon;
   title: string;
-  body: string;
+  detail: string;
+  state: [Tone, string];
   error?: string;
-  children: React.ReactNode;
+  last?: boolean;
+  children?: ReactNode;
 }) {
+  const Mark = tone === "ok" ? Check : tone === "later" ? Circle : TriangleAlert;
   return (
-    <section aria-label={title} className="mt-6 flex flex-wrap items-start gap-4 rounded-panel bg-surface px-6 py-5">
-      <TriangleAlert size={22} aria-hidden="true" className="mt-0.5 flex-none text-warn" />
-      <div className="min-w-48 flex-1">
-        <h2 className="font-serif text-lg leading-[26px] font-semibold">{title}</h2>
-        <p className="mt-0.5 text-muted">{body}</p>
-        {error && <p role="alert" className="mt-1 text-xs text-bad">{error}</p>}
+    <li className="relative flex min-h-[76px] items-center gap-4">
+      {!last && (
+        <span aria-hidden="true" className={`absolute top-[60px] bottom-[-16px] left-[21px] w-0.5 ${TONE[tone].link}`} />
+      )}
+      <span className={`grid h-11 w-11 flex-none place-items-center rounded-full border-2 bg-surface ${TONE[tone].ring}`}>
+        <Icon size={18} aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <b className="block text-[15px] font-semibold">{title}</b>
+        <span className="block text-xs text-muted">{detail}</span>
+        {error && <span role="alert" className="block text-xs text-bad">{error}</span>}
       </div>
       {children}
-    </section>
+      <span className={`flex flex-none items-center gap-1.5 text-[13px] font-semibold ${TONE[tone].text}`}>
+        <Mark size={14} aria-hidden="true" />{label}
+      </span>
+    </li>
   );
 }
 
-function Warning({ title, body, action, onAction }: {
-  title: string;
-  body: string;
+function Material({ name, present, value, action, onAction }: {
+  name: string;
+  present: boolean;
+  value: string;
   action: string;
   onAction: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 border-b border-line px-6 py-3.5">
-      <p className="min-w-48 flex-1 text-muted"><b className="font-semibold text-ink">{title}</b> {body}</p>
-      <button type="button" className="btn" onClick={onAction}>{action}</button>
+    <div className="flex min-h-[38px] items-center justify-between gap-2 border-t border-line">
+      <span className="flex-none">{name}</span>
+      {present ? (
+        <span className="flex min-w-0 items-center gap-1.5 text-muted">
+          <Check size={13} aria-hidden="true" className="flex-none text-ok" />
+          <span className="truncate">{value}</span>
+        </span>
+      ) : (
+        <button type="button" className="btn min-h-7" onClick={onAction}>{action}</button>
+      )}
     </div>
   );
 }

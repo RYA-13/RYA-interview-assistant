@@ -15,6 +15,8 @@ export interface Readiness {
   provider: Provider | null;
   writerReady: boolean | null;
   hasResume: boolean | null;
+  resumeName: string;
+  hasJob: boolean | null;
   /** Why a check failed, such as the Keychain refusing access. */
   error: string;
 }
@@ -27,6 +29,8 @@ const INITIAL: Readiness = {
   provider: null,
   writerReady: null,
   hasResume: null,
+  resumeName: "",
+  hasJob: null,
   error: "",
 };
 
@@ -101,6 +105,8 @@ export function useReadiness(revision: number): Readiness {
         provider,
         writerReady,
         hasResume: profile ? profile.resume_text.trim() !== "" : null,
+        resumeName: profile?.resume_file_name ?? "",
+        hasJob: profile ? profile.job_description.trim() !== "" : null,
         error,
       });
     };

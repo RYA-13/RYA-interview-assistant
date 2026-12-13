@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { X } from "lucide-react";
+import { Clock, Search, Settings, Square, X } from "lucide-react";
 
 import {
   commands,
@@ -10,11 +10,17 @@ import {
   type SessionSummary_Serialize,
   type ShortcutBindingStatus_Serialize,
 } from "../bindings";
+import { setAppLanguage } from "../i18n";
+import { SignalMark } from "../ui/Brand";
+import { Drawer } from "../ui/Drawer";
+import { StatusShape } from "../ui/Status";
 import { View } from "../ui/View";
 import { formatIpcError } from "../utils/error";
+import { useElapsed } from "../utils/live";
 import { formatAccelerator } from "../utils/shortcutDisplay";
 
 import { AudioCheckDialog } from "./AudioCheckDialog";
+import { CommandPalette, type Command } from "./CommandPalette";
 import { HistoryView } from "./HistoryView";
 import { blockerCount, Home } from "./Home";
 import { LivePanel } from "./LivePanel";
@@ -24,8 +30,8 @@ import { sessionSetup, streamLanguages, useSessionDraft } from "./sessionDraft";
 import { SettingsView } from "./SettingsView";
 import { useReadiness } from "./useReadiness";
 
-const DESTINATIONS = ["session", "history", "settings"] as const;
-type Destination = (typeof DESTINATIONS)[number];
+const PANELS = ["history", "settings"] as const;
+type Panel = (typeof PANELS)[number];
 type SessionScreen = "home" | "prep" | "practice";
 
 const DEFAULT_OVERLAY: OverlayState = {
@@ -52,9 +58,11 @@ const DEFAULT_SESSION: SessionStatus_Serialize = {
 };
 
 export function MainApp() {
-  const { t } = useTranslation();
-  const [destination, setDestination] = useState<Destination>("session");
-  const [visited, setVisited] = useState<ReadonlySet<Destination>>(() => new Set(["session"]));
+  const { t, i18n } = useTranslation();
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [visited, setVisited] = useState<ReadonlySet<Panel>>(() => new Set());
+  const [palette, setPalette] = useState(false);
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
   const [screen, setScreen] = useState<SessionScreen>("home");
   const [preflight, setPreflight] = useState(false);
   const [draft, setDraft] = useSessionDraft();
@@ -105,6 +113,8 @@ export function MainApp() {
       if (!active) return;
       const next = event.payload;
       setSession(next);
+      // A session ended elsewhere (the overlay) leaves nothing to confirm.
+      if (next.phase === "Idle") setConfirmingEnd(false);
       // A dismissed error that clears and comes back is a new failure.
       if (!next.error) setDismissed(new Set());
       if (next.session_id) setSelectedId(next.session_id);
@@ -143,11 +153,15 @@ export function MainApp() {
   const toggleProtection = () => void run(async () => setOverlay(await commands.toggleOverlayContentProtected()));
   const toggleClickThrough = () => void run(async () => setOverlay(await commands.toggleOverlayClickThrough()));
 
-  function navigate(next: Destination) {
+  function openPanel(next: Panel) {
     setVisited((current) => new Set(current).add(next));
-    setDestination(next);
+    setPanel(next);
+  }
+
+  function closePanel() {
+    setPanel(null);
     // Something may have changed in Settings.
-    if (next === "session") recheck();
+    recheck();
   }
 
   async function stopSession() {
@@ -172,6 +186,7 @@ export function MainApp() {
     setSession(next);
     setSelectedId(next.session_id);
     setPreflight(false);
+    setPanel(null);
     setScreen("home");
   }
 
@@ -190,95 +205,183 @@ export function MainApp() {
     </div>
   ) : null;
 
-  const preparing = destination === "session" && !running && screen === "prep";
+  const preparing = !running && screen === "prep";
   const blockers = blockerCount(readiness);
-  const toggleKey = shortcuts.find((binding) => binding.action === "ToggleOverlay")?.accelerator;
-  const startFooter = (hint: ReactNode) => (
+  const canStart = !running && blockers === 0 && !preflight && screen !== "practice";
+  const elapsed = useElapsed(session.started_at_ms);
+  const accelerator = (action: ShortcutBindingStatus_Serialize["action"]) => {
+    const binding = shortcuts.find((item) => item.action === action);
+    return binding ? formatAccelerator(binding.accelerator) : undefined;
+  };
+  const toggleKey = accelerator("ToggleOverlay");
+
+  // ⌘K, ⌘, and ⌘↩ work from anywhere in this window.
+  const startable = useRef(canStart);
+  useEffect(() => {
+    startable.current = canStart;
+  }, [canStart]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      // Nothing opens behind a modal dialog, which would hide it.
+      if (!event.metaKey || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (event.key === "k") setPalette((open) => !open);
+      else if (event.key === ",") openPanel("settings");
+      else if (event.key === "Enter" && startable.current) {
+        setPanel(null);
+        setPreflight(true);
+      } else return;
+      event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const goHome = (next: SessionScreen) => {
+    setPanel(null);
+    setScreen(next);
+  };
+  const paletteCommands: Command[] = [
+    ...(canStart ? [{ id: "start", label: t("home.start"), keys: "⌘↩", run: () => goHome(screen) }] : []),
+    ...(!running ? [
+      { id: "home", label: t("palette.home"), run: () => goHome("home") },
+      { id: "prep", label: t("home.edit"), run: () => goHome("prep") },
+      { id: "practice", label: t("workspace.practice"), run: () => goHome("practice") },
+    ] : []),
+    ...(running && session.phase === "Active"
+      ? [{ id: "end", label: t("live.end"), run: () => { setPanel(null); setConfirmingEnd(true); } }] : []),
+    { id: "history", label: t("nav.history"), run: () => openPanel("history") },
+    { id: "settings", label: t("nav.settings"), keys: "⌘,", run: () => openPanel("settings") },
+    { id: "overlay", label: t(overlay.visible ? "palette.hideOverlay" : "palette.showOverlay"), keys: toggleKey, run: toggleVisible },
+    { id: "protect", label: t(overlay.content_protected ? "palette.protectionOff" : "palette.protectionOn"), keys: accelerator("ToggleContentProtection"), run: toggleProtection },
+    { id: "click", label: t(overlay.click_through ? "palette.clickOff" : "palette.clickOn"), keys: accelerator("ToggleClickThrough"), run: toggleClickThrough },
+    { id: "lang", label: t("palette.language"), run: () => void setAppLanguage(i18n.language === "en" ? "id" : "en") },
+  ];
+  // The first command starts a session, so it needs the dialog, not only the screen.
+  if (canStart) paletteCommands[0].run = () => { setPanel(null); setPreflight(true); };
+
+  const startFooter = (hint: React.ReactNode, practice: boolean) => (
     <>
       <span className="mr-auto text-subtle">{hint}</span>
       {blockers > 0 && <span className="text-muted">{t("home.blockersLeft", { total: blockers })}</span>}
+      {practice && (
+        <button type="button" className="btn btn-large" onClick={() => setScreen("practice")}>
+          {t("home.practice")}
+        </button>
+      )}
       <button type="button" className="btn btn-primary btn-large" disabled={blockers > 0}
         onClick={() => setPreflight(true)}>
         {t("home.start")}
+        <kbd aria-hidden="true" className="font-mono text-xs">⌘↩</kbd>
       </button>
     </>
   );
 
   return (
     <div className="flex h-screen flex-col bg-bg text-sm leading-5 text-ink">
-      <header className="flex h-[52px] flex-none items-center border-b border-line px-5">
-        <span className="w-36 flex-none font-serif text-base font-semibold tracking-wide">RYA</span>
-        <nav aria-label={t("nav.label")} className="flex h-full flex-1 justify-center gap-1">
-          {DESTINATIONS.map((item) => (
-            <button key={item} type="button" aria-current={destination === item ? "page" : undefined}
-              onClick={() => navigate(item)}
-              className="border-y-2 border-transparent px-3.5 text-[13px] font-medium text-muted hover:border-b-strong hover:text-ink aria-[current]:border-b-accent aria-[current]:text-ink">
-              {t(`nav.${item}`)}
-            </button>
-          ))}
-        </nav>
-        <span className="flex w-36 flex-none justify-end">
-          {running && destination !== "session" && (
-            <button type="button" className="btn btn-quiet" onClick={() => navigate("session")}>
-              <span aria-hidden="true" className="live-dot" />{t("nav.live")}
-            </button>
-          )}
+      <header data-tauri-drag-region
+        className="flex h-[52px] flex-none items-center gap-2.5 border-b border-line bg-surface pr-3.5 pl-[86px]">
+        <span className="pointer-events-none mr-2 flex items-center gap-2 font-mono font-bold tracking-[0.28em]">
+          <SignalMark className="text-accent" />RYA
         </span>
+        {running ? (
+          <span role="status" className="pointer-events-none flex items-center gap-3 rounded-control border border-line bg-bg px-3 py-1">
+            <span className={`flex items-center gap-1.5 text-[13px] font-semibold ${session.error ? "text-bad" : ""}`}>
+              <StatusShape kind={session.error ? "problem" : session.phase === "Active" ? "listening" : "working"} />
+              {session.error ? t("overlay.state.problem")
+                : session.phase === "Active" ? t("overlay.state.listening") : t(`live.title.${session.phase}`)}
+            </span>
+            <span className="font-mono text-[13px] font-semibold tabular-nums">{elapsed}</span>
+          </span>
+        ) : (
+          <button type="button" onClick={() => setPalette(true)}
+            className="flex h-[30px] w-[min(300px,40vw)] items-center gap-2 rounded-control border border-strong bg-bg px-2.5 text-[13px] text-muted hover:text-ink">
+            <Search size={14} aria-hidden="true" />
+            <span className="flex-1 truncate text-left">{t("palette.placeholder")}</span>
+            <span aria-hidden="true" className="kbd">⌘K</span>
+          </button>
+        )}
+        <span data-tauri-drag-region className="h-full flex-1" />
+        <nav aria-label={t("nav.label")} className="flex gap-1">
+          {PANELS.map((item) => {
+            const Icon = item === "history" ? Clock : Settings;
+            return (
+              <button key={item} type="button" aria-expanded={panel === item}
+                onClick={() => (panel === item ? closePanel() : openPanel(item))}
+                className="btn btn-quiet aria-expanded:bg-raised aria-expanded:text-ink">
+                <Icon size={14} aria-hidden="true" />{t(`nav.${item}`)}
+              </button>
+            );
+          })}
+        </nav>
+        {running && (
+          <button type="button" className="btn btn-danger" disabled={busy || session.phase !== "Active"}
+            onClick={() => { setPanel(null); setConfirmingEnd(true); }}>
+            <Square size={13} aria-hidden="true" />{t("overlay.end")}
+          </button>
+        )}
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col">
-        {destination === "session" && running && (
-          <LivePanel session={session} overlay={overlay} shortcuts={shortcuts} banner={banner} busy={busy}
-            onStop={() => void stopSession()} onSession={setSession} onError={fail} onToggleOverlay={toggleVisible} />
-        )}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <main className="flex min-h-0 flex-1 flex-col" inert={panel !== null}>
+          {running && (
+            <LivePanel session={session} overlay={overlay} shortcuts={shortcuts} banner={panel ? null : banner}
+              busy={busy} confirming={confirmingEnd} onCancelEnd={() => setConfirmingEnd(false)}
+              onStop={() => void stopSession()} onSession={setSession} onError={fail}
+              onToggleOverlay={toggleVisible} onToggleProtection={toggleProtection}
+              onToggleClickThrough={toggleClickThrough} />
+          )}
 
-        {destination === "session" && !running && screen === "home" && (
-          <View footer={startFooter(toggleKey && (
-            <>{t("home.overlayKey")} <span className="kbd">{formatAccelerator(toggleKey)}</span></>
-          ))}>
-            {banner}
-            <Home draft={draft} readiness={readiness} overlay={overlay} onPrepare={() => setScreen("prep")}
-              onSettings={() => navigate("settings")} onRecheck={recheck} onToggleOverlay={toggleVisible}
-              onToggleProtection={toggleProtection} />
-          </View>
-        )}
+          {!running && screen === "home" && (
+            <div className="flex min-h-0 flex-1 flex-col">
+              {banner && !panel && <div className="px-6 pt-4">{banner}</div>}
+              <Home draft={draft} setDraft={setDraft} readiness={readiness} overlay={overlay}
+                onPrepare={() => setScreen("prep")} onSettings={() => openPanel("settings")} onRecheck={recheck}
+                onToggleOverlay={toggleVisible} onToggleProtection={toggleProtection} />
+              <footer className="flex min-h-16 flex-none flex-wrap items-center justify-end gap-3 border-t border-line px-6 py-3 text-[13px]">
+                {startFooter(toggleKey && <>{t("live.overlay")} <span className="kbd">{toggleKey}</span></>, true)}
+              </footer>
+            </div>
+          )}
 
-        {/* Stays mounted so unsaved text and running research survive a look elsewhere. */}
-        <div hidden={!preparing} className={preparing ? "contents" : undefined}>
-          <View footer={startFooter(t("prep.autosave"))}>
-            {preparing && banner}
-            <Preparation draft={draft} setDraft={setDraft} onBack={() => { setScreen("home"); recheck(); }}
-              onPractice={() => setScreen("practice")} onProfileSaved={recheck} />
-          </View>
-        </div>
+          {/* Stays mounted so unsaved text and running research survive a look elsewhere. */}
+          <div hidden={!preparing} className={preparing ? "contents" : undefined}>
+            <View footer={startFooter(t("prep.autosave"), false)}>
+              {preparing && !panel && banner}
+              <Preparation draft={draft} setDraft={setDraft} onBack={() => { setScreen("home"); recheck(); }}
+                onPractice={() => setScreen("practice")} onProfileSaved={recheck} />
+            </View>
+          </div>
 
-        {destination === "session" && !running && screen === "practice" && (
-          <View>
-            <SessionPractice mode={draft.mode} language={draft.language} onBack={() => setScreen("prep")} />
-          </View>
-        )}
+          {!running && screen === "practice" && (
+            <View>
+              <SessionPractice mode={draft.mode} language={draft.language} onBack={() => setScreen("prep")} />
+            </View>
+          )}
+        </main>
 
         {visited.has("history") && (
-          <div hidden={destination !== "history"}
-            className={destination === "history" ? "flex min-h-0 flex-1 flex-col" : undefined}>
-            {destination === "history" && banner && <div className="px-6 pt-4">{banner}</div>}
+          <Drawer wide open={panel === "history"} label={t("nav.history")} closeLabel={t("nav.closePanel")}
+            onClose={closePanel}>
+            {panel === "history" && banner && <div className="px-6 pt-4">{banner}</div>}
             <HistoryView sessions={sessions} selectedId={selectedId} liveId={running ? session.session_id : null}
               onSelect={setSelectedId} onDeleted={setSessions} onError={fail} />
-          </div>
+          </Drawer>
         )}
 
         {visited.has("settings") && (
-          <div hidden={destination !== "settings"} className={destination === "settings" ? "contents" : undefined}>
+          <Drawer open={panel === "settings"} label={t("nav.settings")} closeLabel={t("nav.closePanel")}
+            onClose={closePanel}>
             <View>
-              {destination === "settings" && banner}
+              {panel === "settings" && banner}
               <SettingsView overlay={overlay} shortcuts={shortcuts} onShortcuts={setShortcuts}
                 onToggleVisible={toggleVisible} onToggleProtection={toggleProtection}
                 onToggleClickThrough={toggleClickThrough} onChanged={recheck} />
             </View>
-          </div>
+          </Drawer>
         )}
-      </main>
+      </div>
 
+      {palette && <CommandPalette commands={paletteCommands} onClose={() => setPalette(false)} />}
       {preflight && <AudioCheckDialog onCancel={() => setPreflight(false)} onStart={startSession} />}
     </div>
   );

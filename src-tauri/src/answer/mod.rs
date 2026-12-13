@@ -16,6 +16,7 @@ use crate::error::AppError;
 use crate::llm::{
     self, ChatRequest, ClaudeCliProvider, CodexCliProvider, HttpProvider, LlmProvider,
 };
+use crate::session::setup::{AnswerFormat, SessionSetup};
 use crate::session::{setup::SessionMode, SessionManager, SessionPhase};
 use crate::storage::keychain::{CredentialManager, ProviderSecretKey};
 use crate::storage::sqlite::{SessionRepository, TranscriptTurn};
@@ -72,6 +73,22 @@ pub enum AnswerLength {
     Short,
     Standard,
     Detailed,
+}
+
+/// A one-off reshaping of the answer on screen, asked for from the overlay during a session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum AnswerStyle {
+    Short,
+    Bullets,
+}
+
+fn restyled(setup: &SessionSetup, style: AnswerStyle) -> SessionSetup {
+    let mut setup = setup.clone();
+    match style {
+        AnswerStyle::Short => setup.answer_length = AnswerLength::Short,
+        AnswerStyle::Bullets => setup.answer_format = AnswerFormat::Bullets,
+    }
+    setup
 }
 
 /// User-chosen answer preferences, persisted in SQLite. Secrets never live here.
@@ -333,19 +350,24 @@ fn prepare(
     app: &AppHandle,
     retry: bool,
     turn: Option<&TranscriptTurn>,
+    style: Option<AnswerStyle>,
 ) -> Result<Prepared, AppError> {
     let repo = app.state::<SessionRepository>();
     let mut settings = repo.get_answer_settings()?;
     let manager = app.state::<AnswerManager>();
+    // A restyle answers the same question again, with a new request.
+    let again = retry || style.is_some();
     let (previous, previous_request) = {
         let inner = manager.lock();
         (
             inner.state.clone(),
-            retry.then(|| inner.last_request.clone()).flatten(),
+            (retry && style.is_none())
+                .then(|| inner.last_request.clone())
+                .flatten(),
         )
     };
 
-    let session_id = if retry {
+    let session_id = if again {
         previous.session_id.clone()
     } else {
         let status = app.state::<SessionManager>().snapshot();
@@ -358,6 +380,11 @@ fn prepare(
             }
         }
     };
+    if style.is_some() && app.state::<SessionManager>().context(&session_id).is_none() {
+        return Err(AppError::InvalidInput(
+            "Answers can only be reshaped while their session is running.".into(),
+        ));
+    }
     if session_id.is_empty() {
         return Err(AppError::InvalidInput(
             "There is no previous answer to retry.".into(),
@@ -391,7 +418,7 @@ fn prepare(
             .find(|t| t.speaker == SpeakerRole::Interviewer)
             .map(|t| t.text.trim())
             .filter(|text| !text.is_empty());
-        let question = if retry && !previous.question.trim().is_empty() {
+        let question = if again && !previous.question.trim().is_empty() {
             Some(previous.question)
         } else if answer {
             prompt::detect_question(&turns)
@@ -402,14 +429,15 @@ fn prepare(
             AppError::InvalidInput("No interviewer speech has been transcribed yet.".into())
         })?;
         let request = if let Some(ctx) = context {
-            settings.language = ctx.setup.answer_language;
-            settings.length = ctx.setup.answer_length;
+            let setup = style.map_or_else(|| ctx.setup.clone(), |style| restyled(&ctx.setup, style));
+            settings.language = setup.answer_language;
+            settings.length = setup.answer_length;
             prompt::build_session_request(
                 &ctx.profile,
                 &turns,
                 &question,
                 &settings,
-                &ctx.setup,
+                &setup,
                 if translate { speech } else { None },
                 answer,
             )
@@ -436,19 +464,20 @@ fn prepare(
 
 /// Starts streaming an answer, or returns the running one. `retry` re-asks the previous question.
 pub async fn start_answer_internal(app: &AppHandle, retry: bool) -> Result<AnswerState, AppError> {
-    start_answer_for_turn(app, retry, None)
+    start_answer_for_turn(app, retry, None, None)
 }
 
 fn start_answer_for_turn(
     app: &AppHandle,
     retry: bool,
     turn: Option<&TranscriptTurn>,
+    style: Option<AnswerStyle>,
 ) -> Result<AnswerState, AppError> {
     let manager = app.state::<AnswerManager>();
     if manager.snapshot().phase == AnswerPhase::Streaming {
         return Ok(manager.snapshot());
     }
-    let prepared = prepare(app, retry, turn)?;
+    let prepared = prepare(app, retry, turn, style)?;
 
     let id = uuid::Uuid::new_v4().to_string();
     let cancel = CancellationToken::new();
@@ -563,7 +592,7 @@ pub async fn run_automatic(
                 _ => continue,
             }
         };
-        if let Err(error) = start_answer_for_turn(&app, false, Some(&turn)) {
+        if let Err(error) = start_answer_for_turn(&app, false, Some(&turn), None) {
             let manager = app.state::<AnswerManager>();
             let state = {
                 let mut inner = manager.lock();
@@ -637,8 +666,12 @@ pub fn get_answer_state(state: tauri::State<'_, AnswerManager>) -> AnswerState {
 
 #[tauri::command]
 #[specta::specta]
-pub async fn start_answer(app: AppHandle, retry: bool) -> Result<AnswerState, AppError> {
-    start_answer_internal(&app, retry).await
+pub async fn start_answer(
+    app: AppHandle,
+    retry: bool,
+    style: Option<AnswerStyle>,
+) -> Result<AnswerState, AppError> {
+    start_answer_for_turn(&app, retry, None, style)
 }
 
 #[tauri::command]
@@ -747,6 +780,30 @@ mod tests {
     use crate::llm::TokenStream;
     use async_trait::async_trait;
     use tokio::sync::mpsc;
+
+    #[test]
+    fn a_restyle_changes_only_what_was_asked() {
+        let setup = SessionSetup {
+            mode: SessionMode::Interview,
+            company: "Studio RYA".into(),
+            role: "Engineer".into(),
+            answer_language: AnswerLanguage::En,
+            answer_length: AnswerLength::Detailed,
+            answer_format: AnswerFormat::Sentences,
+            custom_instructions: String::new(),
+            answer_bank: String::new(),
+            company_research: String::new(),
+            auto_answer: true,
+            auto_translate: false,
+            translate_language: None,
+        };
+        let short = restyled(&setup, AnswerStyle::Short);
+        assert_eq!(short.answer_length, AnswerLength::Short);
+        assert_eq!(short.answer_format, AnswerFormat::Sentences);
+        let points = restyled(&setup, AnswerStyle::Bullets);
+        assert_eq!(points.answer_length, AnswerLength::Detailed);
+        assert_eq!(points.answer_format, AnswerFormat::Bullets);
+    }
 
     enum Script {
         Tokens(Vec<&'static str>),

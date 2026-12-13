@@ -37,6 +37,9 @@ export function PermissionGuide({ onGranted }: { onGranted?: () => void }) {
     granted.current = onGranted;
   }, [onGranted]);
   const [restartReady, setRestartReady] = useState(false);
+  // macOS often keeps reporting the old answer to a running app, so a restart is offered as soon
+  // as the user has been sent to grant Screen Recording, not only once the status turns green.
+  const [screenAsked, setScreenAsked] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -85,10 +88,22 @@ export function PermissionGuide({ onGranted }: { onGranted?: () => void }) {
     }
   }
 
+  async function askForScreenRecording() {
+    await run(() => commands.requestSystemAudioPermission());
+    setScreenAsked(true);
+  }
+
+  async function openSettings(pane: PrivacyPane) {
+    await run(() => commands.openPrivacySettings(pane));
+    if (pane === "ScreenRecording") setScreenAsked(true);
+  }
+
+  const offerRestart = restartReady || (screenAsked && status.screen_recording === "Denied");
+
   return (
     <section className="mt-6 rounded-panel bg-surface px-6 py-5" aria-labelledby="permission-guide-title"
       data-testid="permission-guide">
-      <h2 id="permission-guide-title" className="flex items-center gap-2 font-serif text-lg font-semibold">
+      <h2 id="permission-guide-title" className="flex items-center gap-2 text-lg font-semibold">
         <ShieldAlert size={20} aria-hidden="true" className="text-warn" />{t("permissions.title")}
       </h2>
       {rows.length > 0 && <p className="mt-1 text-muted">{t("permissions.intro")}</p>}
@@ -99,18 +114,27 @@ export function PermissionGuide({ onGranted }: { onGranted?: () => void }) {
             <span className="text-xs text-warn" role="status">{t(`permissions.state.${row.state}`)}</span>
             <p className="hint">{row.why}</p>
           </div>
+          {row.pane === "ScreenRecording" && row.state === "Denied" && (
+            // macOS only lists an app under Screen Recording once the app has asked for it.
+            <button type="button" className="btn btn-primary" onClick={() => void askForScreenRecording()}>
+              {t("permissions.request")}
+            </button>
+          )}
           {row.state !== "Restricted" && (
-            <button type="button" className="btn" onClick={() => void run(() => commands.openPrivacySettings(row.pane))}>
+            <button type="button" className="btn" onClick={() => void openSettings(row.pane)}>
               {t("permissions.openSettings")}
             </button>
           )}
         </div>
       ))}
       {status.screen_recording === "Denied" && <p className="hint mt-3">{t("permissions.restartHint")}</p>}
-      {restartReady && (
+      {offerRestart && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <p className="min-w-48 flex-1 text-muted">{t("permissions.restartReady")}</p>
-          <button type="button" className="btn btn-primary" onClick={() => void run(() => commands.restartApp())}>
+          <p className="min-w-48 flex-1 text-muted">
+            {t(restartReady ? "permissions.restartReady" : "permissions.restartAfterAsk")}
+          </p>
+          <button type="button" className={restartReady ? "btn btn-primary" : "btn"}
+            onClick={() => void run(() => commands.restartApp())}>
             <RotateCcw size={15} aria-hidden="true" />{t("permissions.restart")}
           </button>
         </div>

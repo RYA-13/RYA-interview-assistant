@@ -27,6 +27,14 @@ void i18n.use(initReactI18next).init({
   },
 });
 
+if (typeof document !== "undefined") {
+  // Screen readers pronounce the interface by this; answers carry their own `lang`.
+  document.documentElement.lang = i18n.language;
+  i18n.on("languageChanged", (language) => {
+    document.documentElement.lang = language;
+  });
+}
+
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
     if (event.key === LANGUAGE_STORAGE_KEY && (event.newValue === "id" || event.newValue === "en")) {

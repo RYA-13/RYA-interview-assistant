@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { commands, events, type AnswerState } from "../bindings";
+import { commands, events, type AnswerState, type AnswerStyle } from "../bindings";
 import { AnswerStateTracker } from "../utils/answerState";
 import { formatIpcError } from "../utils/error";
 
@@ -11,7 +11,8 @@ export interface AnswerStream {
   pending: PendingAnswerAction;
   /** Error from a rejected command. Backend failures during a run live in `state.error`. */
   commandError: string | null;
-  start: (retry: boolean) => Promise<void>;
+  /** `style` answers the same question again, shorter or as points. */
+  start: (retry: boolean, style?: AnswerStyle) => Promise<void>;
   cancel: () => Promise<void>;
 }
 
@@ -92,9 +93,9 @@ export function useAnswerStream(onAnswer: (answer: AnswerState) => void): Answer
   );
 
   const start = useCallback(
-    async (retry: boolean) => {
+    async (retry: boolean, style?: AnswerStyle) => {
       if (trackerRef.current.snapshot?.phase === "Streaming") return;
-      await run("start", () => commands.startAnswer(retry));
+      await run("start", () => commands.startAnswer(retry, style ?? null));
     },
     [run],
   );

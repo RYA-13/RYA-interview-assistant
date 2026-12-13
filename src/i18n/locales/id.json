@@ -26,7 +26,8 @@
       "stopping": "Berhenti",
       "composing": "Menyusun",
       "writing": "Menulis",
-      "listening": "Mendengarkan"
+      "listening": "Mendengarkan",
+      "problem": "Bermasalah"
     },
     "protectionOn": "Proteksi share layar aktif",
     "protectionOff": "TERLIHAT di share layar",
@@ -65,6 +66,48 @@
       "network": "Tidak bisa terhubung ke provider. Periksa internet.",
       "unknown": "Coba Ulangi. Kalau tetap gagal, ganti provider di Pengaturan.",
       "detail": "detail"
+    },
+    "actions": "Aksi jawaban",
+    "short": "Pendek",
+    "shortHint": "Jawab ulang lebih pendek",
+    "points": "Poin",
+    "pointsHint": "Jawab ulang dalam bentuk poin",
+    "end": "Akhiri sesi…",
+    "endShort": "Akhiri",
+    "keep": "Lanjutkan sesi",
+    "them": "Mereka",
+    "protectionChipOn": "Proteksi aktif",
+    "protectionChipOff": "Terlihat",
+    "protectionChipUnknown": "Belum pasti",
+    "session": {
+      "interviewer": {
+        "title": "Suara pewawancara tidak terbaca",
+        "body": "Akhiri sesi, lalu mulai lagi. Saran terakhir tetap bisa dibaca."
+      },
+      "microphone": {
+        "title": "Mikrofon Anda tidak terbaca",
+        "body": "Akhiri sesi, periksa mikrofon, lalu mulai lagi."
+      },
+      "quota": {
+        "title": "Kuota transkripsi habis",
+        "body": "Periksa paket Anda, atau ganti mesin transkripsi di Pengaturan."
+      },
+      "permission": {
+        "title": "Izin macOS belum lengkap",
+        "body": "Perbaiki di jendela RYA, lalu mulai lagi."
+      },
+      "key": {
+        "title": "API key ditolak",
+        "body": "Periksa key di jendela RYA, Pengaturan."
+      },
+      "network": {
+        "title": "Sambungan terputus",
+        "body": "Periksa internet. Kalau tetap putus, mulai ulang sesi."
+      },
+      "unknown": {
+        "title": "Sesi bermasalah",
+        "body": "Akhiri sesi, lalu mulai lagi."
+      }
     }
   },
   "controls": {
@@ -445,62 +488,35 @@
     "restartHint": "Setelah mengaktifkan Perekaman Layar, tutup lalu buka kembali RYA. macOS hanya menerapkan izin ini pada aplikasi yang baru dibuka.",
     "restartReady": "Izin sudah aktif. Mulai ulang RYA agar izin Perekaman Layar berlaku.",
     "restart": "Mulai ulang RYA",
-    "checking": "Memeriksa izin…"
+    "checking": "Memeriksa izin…",
+    "request": "Minta izin",
+    "restartAfterAsk": "Sudah diaktifkan di Pengaturan Sistem? Mulai ulang RYA agar berlaku."
   },
   "nav": {
     "label": "Menu utama",
-    "session": "Sesi",
     "history": "Riwayat",
     "settings": "Pengaturan",
-    "live": "Sesi berjalan"
+    "closePanel": "Tutup panel"
   },
   "home": {
     "checking": "Memeriksa kesiapan…",
-    "ready": "Siap. Mulai kapan saja.",
+    "ready": "Semua siap.",
     "oneBlocker": "Tinggal satu hal sebelum mulai.",
     "manyBlockers": "Ada {{total}} hal sebelum mulai.",
     "blockersLeft": "{{total}} hal wajib belum siap",
     "roleAt": "{{role}} di {{company}}",
-    "for": "untuk",
-    "inLanguage": "dalam {{language}}",
-    "autoAnswer": "jawaban otomatis",
-    "on": "nyala",
-    "off": "mati",
-    "edit": "Ubah persiapan",
+    "edit": "Persiapan lengkap",
     "start": "Mulai sesi",
-    "overlayKey": "Tampilkan atau sembunyikan overlay",
-    "signedOut": "{{provider}} belum masuk",
-    "keyMissing": "Key {{provider}} belum ada",
-    "writerWhy": "Tanpa ini tidak ada yang menulis jawaban.",
-    "transcriptionWhy": "Tanpa ini percakapan tidak bisa ditranskripsikan.",
     "signIn": "Masuk ke {{provider}}",
     "addKey": "Tambah key",
-    "noResume": "CV belum ada.",
-    "noResumeBody": "Jawaban tidak akan menyebut pengalaman Anda.",
+    "noResumeBody": "Tanpa CV, jawaban tidak menyebut pengalaman Anda.",
     "addResume": "Tambah CV",
-    "overlayHidden": "Overlay tersembunyi.",
-    "overlayHiddenBody": "Transkrip dan jawaban live hanya tampil di sana.",
     "show": "Tampilkan",
-    "unprotected": "Proteksi overlay mati.",
-    "unprotectedBody": "Overlay bisa terlihat saat Anda berbagi layar.",
     "protect": "Aktifkan",
-    "readyList": "Sudah siap",
-    "permissions": "Izin macOS",
-    "permissionsOk": "Perekaman layar dan mikrofon tidak bermasalah",
     "transcription": "Transkripsi",
-    "engine": {
-      "ElevenLabs": "ElevenLabs",
-      "AppleSpeech": "Apple Speech"
-    },
     "writer": "Penulis jawaban",
     "overlay": "Overlay",
-    "overlayOk": "Tampil, proteksi aktif",
-    "resume": "CV",
-    "resumeOk": "Tersimpan di perangkat ini",
-    "languageName": {
-      "en": "bahasa Inggris",
-      "id": "bahasa Indonesia"
-    }
+    "practice": "Latihan dulu"
   },
   "prep": {
     "title": "Siapkan sesi",
@@ -555,18 +571,10 @@
       "Active": "Sesi berjalan",
       "Stopping": "Mengakhiri…"
     },
-    "inOverlay": "Transkrip dan jawaban live tampil di overlay.",
+    "inOverlay": "Isi percakapan hanya tampil di overlay, karena jendela ini tidak diproteksi.",
     "savedNote": "Transkrip dan jawaban tersimpan di Riwayat",
     "you": "Anda",
     "interviewer": "Pewawancara",
-    "answer": "Jawaban",
-    "answerPhase": {
-      "Idle": "Menunggu pertanyaan",
-      "Streaming": "Sedang menulis",
-      "Complete": "Sudah tampil di overlay",
-      "Cancelled": "Dibatalkan",
-      "Failed": "Gagal, lihat overlay"
-    },
     "connection": {
       "Connecting": "Menghubungkan",
       "Connected": "Terhubung",
@@ -586,7 +594,18 @@
     "unprotected": "Mati, overlay bisa terlihat",
     "end": "Akhiri sesi",
     "confirm": "Akhiri sesi sekarang?",
-    "confirmEnd": "Ya, akhiri"
+    "confirmEnd": "Ya, akhiri",
+    "while": "Saat berjalan",
+    "shortcuts": "Pintasan",
+    "log": "Catatan jalannya sesi",
+    "trace": "Level suara 30 detik terakhir: {{name}}",
+    "event": {
+      "started": "Sesi dimulai",
+      "question": "Pertanyaan {{number}} terdeteksi",
+      "shown": "Saran {{number}} tampil di overlay",
+      "failed": "Saran {{number}} gagal, lihat overlay",
+      "cancelled": "Saran {{number}} dibatalkan"
+    }
   },
   "history": {
     "title": "Riwayat",
@@ -608,5 +627,49 @@
     "permissions": "Izin",
     "general": "Umum",
     "developer": "Pengembang"
+  },
+  "chain": {
+    "label": "Jalur sinyal",
+    "intro": "Jalur dari suara sampai layar Anda.",
+    "mic": "Mikrofon Anda",
+    "micDetail": "Perangkatnya dipilih saat cek audio.",
+    "system": "Audio pewawancara",
+    "systemDetail": "Diambil lewat Perekaman Layar. Suaranya diuji saat cek audio.",
+    "engine": {
+      "ElevenLabs": "ElevenLabs, diproses di cloud",
+      "AppleSpeech": "Apple Speech, bawaan macOS"
+    },
+    "allowed": "Diizinkan",
+    "denied": "Belum diizinkan",
+    "askedLater": "Diminta saat mulai",
+    "unchecked": "Belum dicek",
+    "ready": "Siap",
+    "noKey": "Key belum ada",
+    "signedIn": "Masuk",
+    "signedOut": "Belum masuk",
+    "protected": "Proteksi aktif. Uji dulu di aplikasi rapat.",
+    "unprotected": "Proteksi mati. Overlay terlihat saat Anda berbagi layar.",
+    "exposed": "Terlihat"
+  },
+  "inspector": {
+    "title": "Sesi ini",
+    "mode": "Jenis sesi",
+    "role": "Posisi",
+    "company": "Perusahaan",
+    "language": "Bahasa percakapan",
+    "saved": "Tersimpan"
+  },
+  "palette": {
+    "title": "Perintah",
+    "placeholder": "Cari atau jalankan perintah",
+    "empty": "Tidak ada perintah yang cocok.",
+    "home": "Ke layar utama",
+    "language": "Ganti bahasa antarmuka",
+    "hideOverlay": "Sembunyikan overlay",
+    "showOverlay": "Tampilkan overlay",
+    "protectionOff": "Matikan proteksi share layar",
+    "protectionOn": "Nyalakan proteksi share layar",
+    "clickOff": "Matikan tembus klik",
+    "clickOn": "Nyalakan tembus klik"
   }
 }

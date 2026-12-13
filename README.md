@@ -42,7 +42,7 @@ Build bawaan hanya memakai tanda tangan *ad-hoc* yang berubah di setiap build, s
 
 ### Izin macOS
 
-RYA memeriksa izin sebelum sesi dimulai dan menjelaskannya di halaman **Sesi** dan dialog **Cek audio** (tombol langsung ke panel Pengaturan Sistem yang tepat).
+RYA memeriksa izin sebelum sesi dimulai dan menjelaskannya di layar utama dan dialog **Cek audio**. Tombol **Minta izin** membuat macOS mencantumkan RYA di daftar Perekaman Layar, dan tombol lain membuka panel Pengaturan Sistem yang tepat.
 
 | Izin | Dipakai untuk | Catatan |
 |---|---|---|
@@ -54,11 +54,12 @@ Kalau Keychain menolak akses (dialog ditolak, keychain terkunci, atau tanda tang
 
 ## Alur pakai
 
-Jendela utama punya tiga tujuan: **Sesi**, **Riwayat**, dan **Pengaturan**. Transkrip dan jawaban live hanya tampil di overlay.
+Jendela utama adalah satu layar. **Riwayat** dan **Pengaturan** terbuka sebagai panel di atasnya, dan **⌘K** membuka daftar perintah. Transkrip dan jawaban live hanya tampil di overlay.
 
-1. **Sesi** menampilkan apa yang belum siap (izin, transkripsi, penulis jawaban) beserta cara memperbaikinya.
-2. **Ubah persiapan**: mode, perusahaan, posisi, CV (PDF, DOCX, atau TXT), deskripsi lowongan dan bank jawaban (TXT), riset, instruksi khusus, bahasa wawancara, terjemahan, panjang, format, dan jawaban otomatis (bawaan nyala). CV dan lowongan disimpan di SQLite lokal, sisanya di perangkat.
-3. **Mulai sesi** membuka **Cek audio** (mikrofon dan suara pewawancara), lalu **Mulai**. API key ElevenLabs hanya diperlukan kalau mesin transkripsinya ElevenLabs.
+1. **Layar utama** menggambar jalur dari suara sampai layar: mikrofon, audio pewawancara, transkripsi, penulis jawaban, overlay. Yang belum siap punya tombol perbaikannya. Di sisi kanan ada hal yang sering diganti: jenis sesi, posisi, perusahaan, bahasa, jawaban otomatis, dan bahan.
+2. **Persiapan lengkap**: mode, CV (PDF, DOCX, atau TXT), deskripsi lowongan dan bank jawaban (TXT), riset, instruksi khusus, terjemahan, panjang, dan format. CV dan lowongan disimpan di SQLite lokal, sisanya di perangkat.
+3. **Mulai sesi** (⌘↩) membuka **Cek audio** (mikrofon dan suara pewawancara), lalu **Mulai**. API key ElevenLabs hanya diperlukan kalau mesin transkripsinya ElevenLabs.
+4. **Selama sesi**, overlay punya tombol **Jawab**, **Ulangi**, **Pendek** (jawab ulang lebih singkat), **Poin** (jawab ulang berbentuk poin), dan **Akhiri** (dengan konfirmasi). Jendela utama hanya menampilkan status, level kedua suara, dan catatan waktu.
 
 - **Latihan simulasi** berisi tiga skenario per mode untuk dijawab dan ditinjau sendiri. Latihan berjalan tanpa API key.
 - **Riset perusahaan** merangkum sumber web dengan API key OpenAI. Hasil riset dipakai sebagai konteks sesi selama riset aktif dan perusahaan serta posisi masih cocok.
@@ -79,5 +80,7 @@ RYA_SAMPLE_RESUME="$HOME/Work/final-resume.pdf" cargo test --manifest-path src-t
 | `⌘⇧I` (`CommandOrControl+Shift+I`) | Toggle mode tembus klik (*click-through*) |
 | `⌘⇧H` (`CommandOrControl+Shift+H`) | Toggle mode sembunyi dari screen share (*content protection*) |
 | `⌘⇧1` (`CommandOrControl+Shift+1`) | Minta jawaban AI untuk pertanyaan terakhir |
-| `⌘⇧0` (`CommandOrControl+Shift+0`) | Reset posisi overlay ke kanan atas |
+| `⌘⇧0` (`CommandOrControl+Shift+0`) | Reset posisi overlay ke tengah atas |
 | `⌘⌥↑ / ↓ / ← / →` | Geser posisi overlay (*nudge*) |
+
+Di jendela utama saja: `⌘K` daftar perintah, `⌘↩` mulai sesi, `⌘,` Pengaturan, `Esc` menutup panel.

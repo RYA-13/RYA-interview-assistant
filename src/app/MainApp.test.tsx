@@ -173,9 +173,9 @@ describe("MainApp", () => {
 
     const user = userEvent.setup();
     render(<MainApp />);
-    expect(await screen.findByRole("heading", { name: "Siap. Mulai kapan saja." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Semua siap." })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Ubah persiapan" }));
+    await user.click(screen.getByRole("button", { name: "Persiapan lengkap" }));
     await user.type(screen.getByLabelText("Posisi target"), "Rust Engineer");
     await user.selectOptions(screen.getByLabelText("Bahasa wawancara"), "id");
     await user.click(screen.getByRole("radio", { name: "Poin-poin" }));
@@ -228,7 +228,7 @@ describe("MainApp", () => {
     expect(screen.getByTestId("live-in-overlay")).toBeInTheDocument();
     expect(screen.queryByText(/Rust async/)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Akhiri sesi" }));
+    await user.click(screen.getByRole("button", { name: "Akhiri sesi…" }));
     expect(stopSessionSpy).not.toHaveBeenCalled();
     turnsBySession["sess-1"] = [{
       id: "turn-1", session_id: "sess-1", seq: 1, speaker: "Interviewer",
@@ -256,7 +256,7 @@ describe("MainApp", () => {
     });
     const user = userEvent.setup();
     render(<MainApp />);
-    await screen.findByRole("heading", { name: "Siap. Mulai kapan saja." });
+    await screen.findByRole("heading", { name: "Semua siap." });
     await user.click(screen.getByRole("button", { name: "Mulai sesi" }));
     const audioCheck = await screen.findByRole("dialog", { name: "Cek audio" });
     await within(audioCheck).findByText("Terdengar");
@@ -286,7 +286,7 @@ describe("MainApp", () => {
 
     await user.click(screen.getByRole("button", { name: "Masuk ke ChatGPT / Codex" }));
     expect(login).toHaveBeenCalledWith({ provider: "Codex" });
-    expect(await screen.findByRole("heading", { name: "Siap. Mulai kapan saja." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Semua siap." })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeEnabled();
   });
 
@@ -294,7 +294,7 @@ describe("MainApp", () => {
     mockCommands();
     const user = userEvent.setup();
     const app = render(<MainApp />);
-    await user.click(screen.getByRole("button", { name: "Ubah persiapan" }));
+    await user.click(screen.getByRole("button", { name: "Persiapan lengkap" }));
     await user.click(screen.getByRole("radio", { name: "Diskusi klien" }));
     await user.type(screen.getByLabelText("Nama perusahaan"), "Studio RYA");
     await user.selectOptions(screen.getByLabelText("Bahasa wawancara"), "id");
@@ -307,7 +307,7 @@ describe("MainApp", () => {
 
     app.unmount();
     render(<MainApp />);
-    await user.click(screen.getByRole("button", { name: "Ubah persiapan" }));
+    await user.click(screen.getByRole("button", { name: "Persiapan lengkap" }));
     expect(screen.getByLabelText("Nama perusahaan")).toHaveValue("Studio RYA");
     expect(screen.getByRole("radio", { name: "Diskusi klien" })).toBeChecked();
     expect(screen.getByLabelText("Instruksi khusus")).toHaveValue("Konfirmasi lingkup pekerjaan.");
@@ -364,6 +364,8 @@ describe("MainApp", () => {
     const user = userEvent.setup();
     render(<MainApp />);
     await nav(user, "Pengaturan");
+    // The console stays behind the drawer, so look only inside it.
+    const settings = () => within(screen.getByRole("dialog"));
 
     const visible = await screen.findByRole("switch", { name: "Tampilkan overlay" });
     await user.click(visible);
@@ -396,10 +398,31 @@ describe("MainApp", () => {
     await user.click(screen.getByRole("button", { name: "Mulai Tangkap Audio Sistem" }));
     expect(await screen.findByRole("button", { name: "Hentikan Audio Sistem" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("radio", { name: "English" }));
+    await user.click(settings().getByRole("radio", { name: "English" }));
     expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "Indonesia" }));
+    await user.click(settings().getByRole("radio", { name: "Indonesia" }));
     expect(await screen.findByRole("heading", { name: "Pengaturan" })).toBeInTheDocument();
+  });
+
+  it("runs what you type in the command palette and closes panels with Escape", async () => {
+    mockCommands();
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await screen.findByRole("heading", { name: "Semua siap." });
+
+    await user.keyboard("{Meta>}k{/Meta}");
+    const palette = screen.getByRole("dialog", { name: "Perintah" });
+    await user.type(within(palette).getByRole("combobox"), "peng{Enter}");
+    expect(screen.queryByRole("dialog", { name: "Perintah" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Pengaturan" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.keyboard("{Meta>}{Enter}{/Meta}");
+    expect(await screen.findByRole("dialog", { name: "Cek audio" })).toBeInTheDocument();
+    await user.keyboard("{Meta>}k{/Meta}");
+    expect(screen.queryByRole("dialog", { name: "Perintah" })).not.toBeInTheDocument();
   });
 
   it("shows saved answers per session and deletes one only after the undo window", async () => {

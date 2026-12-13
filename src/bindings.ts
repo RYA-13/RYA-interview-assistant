@@ -56,7 +56,7 @@ export const commands = {
 	clearCandidateProfile: (options?: InvokeOptions) => __TAURI_INVOKE<CandidateProfile_Serialize>("clear_candidate_profile", undefined, options),
 	getProfileLimits: (options?: InvokeOptions) => __TAURI_INVOKE<ProfileLimits>("get_profile_limits", undefined, options),
 	getAnswerState: (options?: InvokeOptions) => __TAURI_INVOKE<AnswerState_Serialize>("get_answer_state", undefined, options),
-	startAnswer: (retry: boolean, options?: InvokeOptions) => __TAURI_INVOKE<AnswerState_Serialize>("start_answer", { retry }, options),
+	startAnswer: (retry: boolean, style: AnswerStyle | null, options?: InvokeOptions) => __TAURI_INVOKE<AnswerState_Serialize>("start_answer", { retry, style }, options),
 	cancelAnswer: (options?: InvokeOptions) => __TAURI_INVOKE<AnswerState_Serialize>("cancel_answer", undefined, options),
 	getAnswerSettings: (options?: InvokeOptions) => __TAURI_INVOKE<AnswerSettings>("get_answer_settings", undefined, options),
 	saveAnswerSettings: (settings: AnswerSettings, options?: InvokeOptions) => __TAURI_INVOKE<AnswerSettings>("save_answer_settings", { settings }, options),
@@ -158,6 +158,9 @@ export type AnswerState_Serialize = {
 	error: string | null,
 	revision: number,
 };
+
+/**  A one-off reshaping of the answer on screen, asked for from the overlay during a session. */
+export type AnswerStyle = "Short" | "Bullets";
 
 /**  Structured IPC-safe application error returned across Tauri commands. */
 export type AppError = { kind: "Window"; message: string } | { kind: "Shortcut"; message: string } | { kind: "Audio"; message: string } | { kind: "PermissionDenied"; message: string } | { kind: "InvalidInput"; message: string } | { kind: "Storage"; message: string } | { kind: "Parse"; message: string } | { kind: "Network"; message: string } | { kind: "UnsupportedPlatform"; message: string };
@@ -706,7 +709,7 @@ export type MockCommandHandlers = {
     clearCandidateProfile: () => CandidateProfile_Serialize | Promise<CandidateProfile_Serialize>,
     getProfileLimits: () => ProfileLimits | Promise<ProfileLimits>,
     getAnswerState: () => AnswerState_Serialize | Promise<AnswerState_Serialize>,
-    startAnswer: (args: { retry: boolean }) => AnswerState_Serialize | Promise<AnswerState_Serialize>,
+    startAnswer: (args: { retry: boolean; style: AnswerStyle | null }) => AnswerState_Serialize | Promise<AnswerState_Serialize>,
     cancelAnswer: () => AnswerState_Serialize | Promise<AnswerState_Serialize>,
     getAnswerSettings: () => AnswerSettings | Promise<AnswerSettings>,
     saveAnswerSettings: (args: { settings: AnswerSettings }) => AnswerSettings | Promise<AnswerSettings>,

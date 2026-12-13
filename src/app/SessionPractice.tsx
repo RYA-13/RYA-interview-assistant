@@ -19,14 +19,14 @@ export function SessionPractice({ mode, language, onBack }: {
 
   return (
     <div>
-      <h1 className="font-serif text-[28px] leading-9 font-medium">{t("workspace.practice")}</h1>
+      <h1 className="text-[28px] leading-9 font-medium">{t("workspace.practice")}</h1>
       <p className="mt-1 text-muted">
         {t("workspace.practiceDescription", { mode: t(`workspace.modes.${mode}.title`) })}
       </p>
       <div className="mt-5 rounded-panel bg-surface px-6 py-5">
         {completed ? (
           <>
-            <h2 className="font-serif text-lg font-semibold">{t("workspace.practiceCompleted")}</h2>
+            <h2 className="text-lg font-semibold">{t("workspace.practiceCompleted")}</h2>
             <ol className="mt-3 space-y-3">
               {answers.map((answer, item) => (
                 <li key={item} className="border-t border-line pt-3">
@@ -39,7 +39,7 @@ export function SessionPractice({ mode, language, onBack }: {
         ) : (
           <>
             <p className="hint">{t("workspace.practiceProgress", { current: index + 1, total: answers.length })}</p>
-            <h2 className="mt-1 font-serif text-xl leading-7 font-semibold">{question(index)}</h2>
+            <h2 className="mt-1 text-xl leading-7 font-semibold">{question(index)}</h2>
             <label htmlFor="practice-response" className="field-label mt-4">
               {t(isTranslation ? "workspace.practiceTranslation" : "workspace.practiceResponse")}
             </label>

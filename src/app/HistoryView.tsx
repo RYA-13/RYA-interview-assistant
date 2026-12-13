@@ -110,7 +110,7 @@ export function HistoryView({ sessions, selectedId, liveId, onSelect, onDeleted,
   return (
     <div className="flex min-h-0 flex-1">
       <nav aria-label={t("history.title")} className="w-64 flex-none overflow-y-auto border-r border-line p-3">
-        <h1 className="px-2 pt-1 pb-3 font-serif text-[22px] font-semibold">{t("history.title")}</h1>
+        <h1 className="px-2 pt-1 pb-3 text-[22px] font-semibold">{t("history.title")}</h1>
         {visible.length === 0 && <p className="px-2 text-muted">{t("history.empty")}</p>}
         <ul className="space-y-0.5">
           {visible.map((session) => (
@@ -134,7 +134,7 @@ export function HistoryView({ sessions, selectedId, liveId, onSelect, onDeleted,
             <div className="max-w-[660px] space-y-5">
               <header className="flex flex-wrap items-start gap-3">
                 <div className="min-w-48 flex-1">
-                  <h2 className="font-serif text-2xl leading-8 font-medium select-text">{selected.title}</h2>
+                  <h2 className="text-2xl leading-8 font-medium select-text">{selected.title}</h2>
                   <p className="hint">{date(selected.started_at_ms)}</p>
                 </div>
                 <button type="button" className="btn btn-quiet btn-danger" disabled={selected.id === liveId}

@@ -5,6 +5,7 @@ import { TriangleAlert } from "lucide-react";
 import type { AnswerState, AnswerSettings } from "../bindings";
 import { toScript } from "../utils/answerScript";
 import { errorCause } from "../utils/errorCopy";
+import { Rich } from "../utils/rich";
 
 type Provider = AnswerSettings["provider"];
 
@@ -17,11 +18,11 @@ const FILLER = {
 const FILLER_DELAY_MS = 1200;
 
 /** The answer as a script: opening line first, the rest below, reading position left at the top. */
-export function AnswerScriptView({ answer, size }: { answer: AnswerState; size: number }) {
+export function AnswerScriptView({ answer, size, lang }: { answer: AnswerState; size: number; lang?: string }) {
   const { t } = useTranslation();
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [more, setMore] = useState(false);
-  const { opener, paragraphs } = toScript(answer.text);
+  const { opener, blocks } = toScript(answer.text);
 
   const measure = useCallback(() => {
     const box = boxRef.current;
@@ -43,20 +44,31 @@ export function AnswerScriptView({ answer, size }: { answer: AnswerState; size: 
         onScroll={measure}
         data-testid="overlay-answer-text"
         aria-busy={answer.phase === "Streaming"}
-        className="h-full select-text overflow-y-auto whitespace-pre-wrap px-4 pt-2 pb-3 font-serif text-ink"
-        style={{ fontSize: size, lineHeight: 1.55 }}
+        className="h-full select-text overflow-y-auto whitespace-pre-wrap px-3.5 pt-1 pb-3 text-ink"
+        style={{ fontSize: size, lineHeight: 1.5 }}
       >
-        <div className="mb-2.5 border-b border-line pb-2.5">
-          <span className="block font-sans text-xs font-semibold text-accent">{t("overlay.startWith")}</span>
-          <p className="font-semibold leading-snug" style={{ fontSize: `calc(${size}px + var(--opener-bump, 4px))` }}>
-            {opener}{" "}
-          </p>
+        <span className="block text-xs font-bold text-accent">{t("overlay.startWith")}</span>
+        <p lang={lang} className="mb-2.5 font-semibold leading-snug"
+          style={{ fontSize: `calc(${size}px + var(--opener-bump, 4px))` }}>
+          <Rich text={opener} />{" "}
+        </p>
+        <div lang={lang} className={blocks.length > 0 ? "border-t border-line pt-2.5" : undefined}>
+          {blocks.map((block, index) => block.kind === "text" ? (
+            <p key={index} className="mt-2 first:mt-0"><Rich text={block.text} />{" "}</p>
+          ) : (
+            <ol key={index} className="mt-2 space-y-1.5 first:mt-0">
+              {block.items.map((item, position) => (
+                <li key={position} className="relative pl-7">
+                  <span aria-hidden="true"
+                    className="absolute top-[0.15em] left-0 grid h-[19px] w-[19px] place-items-center rounded-[5px] bg-raised font-mono text-[11px] font-bold">
+                    {position + 1}
+                  </span>
+                  <Rich text={item} />{" "}
+                </li>
+              ))}
+            </ol>
+          ))}
         </div>
-        {paragraphs.map((paragraph, index) => (
-          <p key={index} className="mt-2.5 first:mt-0">
-            {paragraph}{" "}
-          </p>
-        ))}
       </div>
       {more && (
         <button
@@ -99,14 +111,14 @@ function Waiting({ question, provider, language }: WaitingProps) {
   const providerName = provider ? t(`settings.providers.${provider}`) : t("overlay.providerFallback");
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-3">
-      <p data-testid="overlay-answer-question" className="select-text font-serif text-lg leading-7 text-ink">
+    <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pt-2 pb-3">
+      <p data-testid="overlay-answer-question" className="select-text text-lg leading-7 text-ink">
         {question}
       </p>
       {elapsed >= FILLER_DELAY_MS && (
         <div className="mt-3 rounded-panel bg-surface px-3.5 py-3">
           <p className="mb-1 text-xs font-semibold text-accent">{t("overlay.fillerLabel")}</p>
-          <p className="font-serif text-[17px] font-semibold leading-6">{filler}</p>
+          <p className="text-[17px] font-semibold leading-6">{filler}</p>
         </div>
       )}
       <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-muted">
@@ -136,7 +148,7 @@ export function AnswerProblem({ message, testId }: { message: string; testId: st
     <div role="alert" data-testid={testId} className="flex gap-2.5 px-4 pt-3 pb-2">
       <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-bad" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="font-serif text-[17px] font-semibold leading-6">{t("overlay.problem.title")}</p>
+        <p className="text-[17px] font-semibold leading-6">{t("overlay.problem.title")}</p>
         <p className="mt-1 text-sm text-muted">{t(`overlay.problem.${cause}`)}</p>
         <p className="mt-2 select-text break-words font-mono text-xs text-subtle">
           {t("overlay.problem.detail")}: {message}

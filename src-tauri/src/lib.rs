@@ -351,16 +351,17 @@ mod tests {
         }
 
         #[test]
-        fn the_overlay_only_gets_read_and_answer_commands() {
+        fn the_overlay_only_gets_read_answer_and_end_session_commands() {
             let all = manifest_commands();
             let overlay = granted(OVERLAY_CAPABILITY);
             assert!(overlay.is_subset(&all), "overlay grants unknown commands: {:?}", overlay.difference(&all));
+            // The user may end a session from the window they are looking at, but never start one.
+            assert!(overlay.contains("stop_interview_session"));
             for forbidden in [
                 "save_secret_key",
                 "delete_secret_key",
                 "start_interview_session",
                 "start_configured_session",
-                "stop_interview_session",
                 "import_resume_file",
                 "save_candidate_profile",
                 "update_shortcut_binding",

@@ -26,7 +26,8 @@
       "stopping": "Stopping",
       "composing": "Composing",
       "writing": "Writing",
-      "listening": "Listening"
+      "listening": "Listening",
+      "problem": "Problem"
     },
     "protectionOn": "Screen share protection on",
     "protectionOff": "VISIBLE in screen share",
@@ -65,6 +66,48 @@
       "network": "Could not reach the provider. Check your connection.",
       "unknown": "Try Retry. If it keeps failing, switch provider under Settings.",
       "detail": "detail"
+    },
+    "actions": "Answer actions",
+    "short": "Shorter",
+    "shortHint": "Answer again, shorter",
+    "points": "Points",
+    "pointsHint": "Answer again as key points",
+    "end": "End session…",
+    "endShort": "End",
+    "keep": "Keep going",
+    "them": "Them",
+    "protectionChipOn": "Protected",
+    "protectionChipOff": "Visible",
+    "protectionChipUnknown": "Unsure",
+    "session": {
+      "interviewer": {
+        "title": "The interviewer cannot be heard",
+        "body": "End the session and start again. The last suggestion stays readable."
+      },
+      "microphone": {
+        "title": "Your microphone cannot be heard",
+        "body": "End the session, check the microphone, then start again."
+      },
+      "quota": {
+        "title": "Transcription quota used up",
+        "body": "Check your plan, or switch the transcription engine in Settings."
+      },
+      "permission": {
+        "title": "A macOS permission is missing",
+        "body": "Fix it in the RYA window, then start again."
+      },
+      "key": {
+        "title": "API key rejected",
+        "body": "Check the key in the RYA window, Settings."
+      },
+      "network": {
+        "title": "Connection lost",
+        "body": "Check the internet. If it stays down, restart the session."
+      },
+      "unknown": {
+        "title": "The session has a problem",
+        "body": "End the session and start again."
+      }
     }
   },
   "controls": {
@@ -445,62 +488,35 @@
     "restartHint": "After turning on Screen Recording, quit and reopen RYA. macOS only applies this permission to a freshly launched app.",
     "restartReady": "The permission is on. Restart RYA so Screen Recording takes effect.",
     "restart": "Restart RYA",
-    "checking": "Checking permissions…"
+    "checking": "Checking permissions…",
+    "request": "Request access",
+    "restartAfterAsk": "Turned it on in System Settings? Restart RYA for it to take effect."
   },
   "nav": {
     "label": "Main menu",
-    "session": "Session",
     "history": "History",
     "settings": "Settings",
-    "live": "Session running"
+    "closePanel": "Close panel"
   },
   "home": {
     "checking": "Checking readiness…",
-    "ready": "Ready. Start whenever you like.",
+    "ready": "All set.",
     "oneBlocker": "One thing left before you start.",
     "manyBlockers": "{{total}} things left before you start.",
     "blockersLeft": "{{total}} required item(s) not ready",
     "roleAt": "{{role}} at {{company}}",
-    "for": "for",
-    "inLanguage": "in {{language}}",
-    "autoAnswer": "automatic answers",
-    "on": "on",
-    "off": "off",
-    "edit": "Edit preparation",
+    "edit": "Full preparation",
     "start": "Start session",
-    "overlayKey": "Show or hide the overlay",
-    "signedOut": "{{provider}} is not signed in",
-    "keyMissing": "No {{provider}} key yet",
-    "writerWhy": "Without it nothing writes the answers.",
-    "transcriptionWhy": "Without it the conversation cannot be transcribed.",
     "signIn": "Sign in to {{provider}}",
     "addKey": "Add key",
-    "noResume": "No CV yet.",
-    "noResumeBody": "Answers will not mention your experience.",
+    "noResumeBody": "Without a CV, answers will not mention your experience.",
     "addResume": "Add CV",
-    "overlayHidden": "The overlay is hidden.",
-    "overlayHiddenBody": "The live transcript and answers only appear there.",
     "show": "Show",
-    "unprotected": "Overlay protection is off.",
-    "unprotectedBody": "The overlay can be seen when you share your screen.",
     "protect": "Turn on",
-    "readyList": "Ready",
-    "permissions": "macOS permissions",
-    "permissionsOk": "Screen recording and microphone are fine",
     "transcription": "Transcription",
-    "engine": {
-      "ElevenLabs": "ElevenLabs",
-      "AppleSpeech": "Apple Speech"
-    },
     "writer": "Answer writer",
     "overlay": "Overlay",
-    "overlayOk": "Shown, protection on",
-    "resume": "CV",
-    "resumeOk": "Saved on this device",
-    "languageName": {
-      "en": "English",
-      "id": "Indonesian"
-    }
+    "practice": "Practise first"
   },
   "prep": {
     "title": "Prepare session",
@@ -555,18 +571,10 @@
       "Active": "Session running",
       "Stopping": "Ending…"
     },
-    "inOverlay": "The live transcript and answers appear in the overlay.",
+    "inOverlay": "The conversation shows only in the overlay, because this window is not protected.",
     "savedNote": "The transcript and answers are kept in History",
     "you": "You",
     "interviewer": "Interviewer",
-    "answer": "Answer",
-    "answerPhase": {
-      "Idle": "Waiting for a question",
-      "Streaming": "Writing",
-      "Complete": "Shown in the overlay",
-      "Cancelled": "Cancelled",
-      "Failed": "Failed, see the overlay"
-    },
     "connection": {
       "Connecting": "Connecting",
       "Connected": "Connected",
@@ -586,7 +594,18 @@
     "unprotected": "Off, the overlay can be seen",
     "end": "End session",
     "confirm": "End the session now?",
-    "confirmEnd": "Yes, end it"
+    "confirmEnd": "Yes, end it",
+    "while": "While running",
+    "shortcuts": "Shortcuts",
+    "log": "Session timeline",
+    "trace": "Level over the last 30 seconds: {{name}}",
+    "event": {
+      "started": "Session started",
+      "question": "Question {{number}} detected",
+      "shown": "Suggestion {{number}} shown in the overlay",
+      "failed": "Suggestion {{number}} failed, see the overlay",
+      "cancelled": "Suggestion {{number}} cancelled"
+    }
   },
   "history": {
     "title": "History",
@@ -608,5 +627,49 @@
     "permissions": "Permissions",
     "general": "General",
     "developer": "Developer"
+  },
+  "chain": {
+    "label": "Signal path",
+    "intro": "The path from the voices to your screen.",
+    "mic": "Your microphone",
+    "micDetail": "Picked during the audio check.",
+    "system": "Interviewer audio",
+    "systemDetail": "Captured through Screen Recording. Tested during the audio check.",
+    "engine": {
+      "ElevenLabs": "ElevenLabs, processed in the cloud",
+      "AppleSpeech": "Apple Speech, built into macOS"
+    },
+    "allowed": "Allowed",
+    "denied": "Not allowed",
+    "askedLater": "Asked at start",
+    "unchecked": "Not checked",
+    "ready": "Ready",
+    "noKey": "No key",
+    "signedIn": "Signed in",
+    "signedOut": "Signed out",
+    "protected": "Protection on. Test it in your meeting app.",
+    "unprotected": "Protection off. The overlay shows when you share your screen.",
+    "exposed": "Visible"
+  },
+  "inspector": {
+    "title": "This session",
+    "mode": "Session type",
+    "role": "Role",
+    "company": "Company",
+    "language": "Conversation language",
+    "saved": "Saved"
+  },
+  "palette": {
+    "title": "Commands",
+    "placeholder": "Search or run a command",
+    "empty": "No matching command.",
+    "home": "Go to the main screen",
+    "language": "Switch interface language",
+    "hideOverlay": "Hide overlay",
+    "showOverlay": "Show overlay",
+    "protectionOff": "Turn off screen share protection",
+    "protectionOn": "Turn on screen share protection",
+    "clickOff": "Turn off click-through",
+    "clickOn": "Turn on click-through"
   }
 }

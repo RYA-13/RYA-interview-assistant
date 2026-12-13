@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "overlay-capability",
-  "description": "Minimal permissions for the RYA floating overlay window; no shortcut mutation, keychain, or session mutation commands.",
+  "description": "Minimal permissions for the RYA floating overlay window; no shortcut mutation or keychain commands. Ending the running session is the one session change it may make.",
   "windows": [
     "overlay"
   ],
@@ -24,6 +24,7 @@
     "allow-start-answer",
     "allow-cancel-answer",
     "allow-set-auto-answer",
+    "allow-stop-interview-session",
     "allow-get-answer-settings",
     "allow-get-permission-status"
   ]

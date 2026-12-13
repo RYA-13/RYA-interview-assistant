@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { commands, events, type SavedAnswer } from "../bindings";
 import { isTerminalPhase } from "../utils/answerState";
 import { formatIpcError } from "../utils/error";
+import { plainText, Rich } from "../utils/rich";
 
 interface AnswerHistoryProps {
   sessionId: string | null;
@@ -87,7 +88,7 @@ export function AnswerHistory({ sessionId }: AnswerHistoryProps) {
 
   return (
     <section data-testid="answer-history" aria-labelledby="answer-history-title">
-      <h3 id="answer-history-title" className="mb-1 font-serif text-[17px] font-semibold">
+      <h3 id="answer-history-title" className="mb-1 text-[17px] font-semibold">
         {t("answerHistory.title")}
       </h3>
 
@@ -111,7 +112,7 @@ export function AnswerHistory({ sessionId }: AnswerHistoryProps) {
           {current.answers.map((item) => (
             <li key={item.id} data-testid="answer-history-item" className="border-t border-line py-3 select-text">
               <p className="text-[13px] leading-5 text-muted">{item.question}</p>
-              <p className="mt-1.5 font-serif text-base leading-7 whitespace-pre-wrap">{item.text}</p>
+              <p className="mt-1.5 text-base leading-7 whitespace-pre-wrap"><Rich text={item.text} /></p>
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-subtle">
                 <span>{item.provider}</span>
                 <span>
@@ -119,7 +120,7 @@ export function AnswerHistory({ sessionId }: AnswerHistoryProps) {
                     ? t("answerHistory.firstTokenUnknown")
                     : t("answerHistory.firstToken", { seconds: formatSeconds(item.first_token_ms) })}
                 </span>
-                <button type="button" className="btn btn-quiet ml-auto" onClick={() => void copy(item.id, item.text)}>
+                <button type="button" className="btn btn-quiet ml-auto" onClick={() => void copy(item.id, plainText(item.text))}>
                   {t(copied === item.id ? "history.copied" : "history.copy")}
                 </button>
               </div>

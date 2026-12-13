@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { commands, type AnswerSettings, type PermissionStatus } from "../bindings";
 
 export const ANSWER_SIZE_KEY = "rya.answer-size";
-export const ANSWER_SIZES = [15, 17, 19] as const;
+export const ANSWER_SIZES = [15, 17, 19, 22] as const;
 
 export function readAnswerSize(): number {
   const stored = Number(window.localStorage.getItem(ANSWER_SIZE_KEY));

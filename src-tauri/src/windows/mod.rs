@@ -126,7 +126,8 @@ pub fn to_logical_size(width: u32, height: u32, scale_factor: f64) -> (u32, u32)
     )
 }
 
-/// Computes the default top-right logical position for the overlay on a given monitor.
+/// Computes the default logical position for the overlay: top centre, next to the camera, so
+/// reading it keeps the eyes near the person on the call.
 pub fn compute_default_overlay_position(
     monitor_pos: (i32, i32),
     monitor_size: (u32, u32),
@@ -144,10 +145,11 @@ pub fn compute_default_overlay_position(
 
     let x_min = origin_x + OVERLAY_MARGIN_X;
     let x_max = (origin_x + width_logical - overlay_w - OVERLAY_MARGIN_X).max(x_min);
+    let x_center = (origin_x + (width_logical - overlay_w) / 2).clamp(x_min, x_max);
     let y_min = origin_y + OVERLAY_MARGIN_TOP;
     let y_max = (origin_y + height_logical - overlay_h - OVERLAY_MARGIN_BOTTOM).max(y_min);
 
-    (x_max, y_min.min(y_max))
+    (x_center, y_min.min(y_max))
 }
 
 /// Clamps keyboard-driven overlay movement inside logical monitor bounds.
@@ -697,16 +699,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_overlay_position_places_top_right_with_margin_on_retina() {
+    fn default_overlay_position_places_top_centre_on_retina() {
         let (x, y) = compute_default_overlay_position((0, 0), (2880, 1800), 2.0, (440, 300));
-        assert_eq!(x, 1440 - 440 - OVERLAY_MARGIN_X);
+        assert_eq!(x, (1440 - 440) / 2);
         assert_eq!(y, OVERLAY_MARGIN_TOP);
     }
 
     #[test]
     fn default_overlay_position_handles_secondary_monitor_offset_and_zero_scale() {
         let (x, y) = compute_default_overlay_position((-1920, 0), (1920, 1080), 0.0, (440, 300));
-        assert_eq!(x, -1920 + 1920 - 440 - OVERLAY_MARGIN_X);
+        assert_eq!(x, -1920 + (1920 - 440) / 2);
         assert_eq!(y, OVERLAY_MARGIN_TOP);
     }
 

@@ -184,8 +184,8 @@ pub fn build_session_request(
         SessionMode::Translate => unreachable!("translation mode only builds a translation request"),
     };
     let format = match setup.answer_format {
-        AnswerFormat::Sentences => "Write in complete sentences with no bullets.",
-        AnswerFormat::Bullets => "Put each key point on a separate line prefixed with a bullet.",
+        AnswerFormat::Sentences => "Write in complete sentences with no bullets, headings or markdown.",
+        AnswerFormat::Bullets => "Start with one sentence the candidate can say first, on its own line. Then put each key point on a separate line as a bullet starting with \"- \", and wrap the one key phrase of each point in **double asterisks**.",
     };
     let mut request = build_request(profile, turns, question, settings);
     request.system_prompt = format!(

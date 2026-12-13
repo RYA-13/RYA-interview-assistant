@@ -160,7 +160,7 @@ export function AudioCheckDialog({ onCancel, onStart }: {
         if (!starting) onCancel();
       }}>
       <div className="flex items-center justify-between">
-        <h2 id="audio-check-title" className="font-serif text-[22px] font-semibold">{t("check.title")}</h2>
+        <h2 id="audio-check-title" className="text-[22px] font-semibold">{t("check.title")}</h2>
         <button type="button" className="icon-btn" aria-label={t("workspace.close")} onClick={onCancel}
           disabled={starting}><X size={18} aria-hidden="true" /></button>
       </div>
@@ -169,7 +169,7 @@ export function AudioCheckDialog({ onCancel, onStart }: {
 
       <section className="border-t border-line py-3.5">
         <div className="flex items-center justify-between gap-4">
-          <h3 className="font-serif text-base font-semibold">{t("check.you")}</h3>
+          <h3 className="text-base font-semibold">{t("check.you")}</h3>
           <select className="field w-60" aria-label={t("check.microphone")} value={microphone} disabled={starting}
             onChange={(event) => setMicrophone(event.target.value)}>
             <option value="">{t("check.defaultDevice")}</option>
@@ -193,7 +193,7 @@ export function AudioCheckDialog({ onCancel, onStart }: {
       </section>
 
       <section className="border-t border-line py-3.5">
-        <h3 className="font-serif text-base font-semibold">{t("check.interviewer")}</h3>
+        <h3 className="text-base font-semibold">{t("check.interviewer")}</h3>
         <div className="mt-2.5 flex items-center gap-3">
           <Meter label={t("check.systemLevel")} level={meterLevel(system.rms)} />
           <span className={system.heard ? "text-ok" : "text-muted"}>

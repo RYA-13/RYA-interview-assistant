@@ -87,4 +87,22 @@ describe("PermissionGuide", () => {
     expect(guide).toHaveTextContent("Blocked by the system");
     expect(screen.queryByRole("button", { name: "Open System Settings" })).not.toBeInTheDocument();
   });
+
+  it("asks macOS for Screen Recording, so RYA appears in the list, then offers a restart", async () => {
+    const request = vi.fn(() => ({
+      supported: true, granted: false, display_count: 0, target_sample_rate_hz: 16000,
+      target_channels: 1, backend: "test", detail: "",
+    }));
+    mockCommands({
+      getPermissionStatus: () => ({ ...ALL_GRANTED, screen_recording: "Denied" }),
+      requestSystemAudioPermission: request,
+    });
+    const user = userEvent.setup();
+    render(<PermissionGuide />);
+
+    expect(screen.queryByRole("button", { name: "Restart RYA" })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Request access" }));
+    await waitFor(() => expect(request).toHaveBeenCalled());
+    expect(await screen.findByRole("button", { name: "Restart RYA" })).toBeInTheDocument();
+  });
 });

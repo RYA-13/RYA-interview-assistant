@@ -311,8 +311,11 @@ describe("OverlayApp answer streaming", () => {
     const panel = await screen.findByTestId("overlay-answer-panel");
     await waitFor(() => expect(panel).toHaveTextContent("⌘⇧1 meminta jawaban"));
     expect(screen.getByTestId("overlay-answer-phase")).toHaveTextContent("Siap");
+    // Keys keep their place, so the hand learns them; they are only unavailable.
     expect(screen.queryByRole("button", { name: /^Batal/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Ulangi/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Ulangi/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Pendek" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Akhiri sesi…" })).not.toBeInTheDocument();
   });
 
   it("starts from the button, streams tokens with progress, and completes", async () => {
@@ -402,7 +405,7 @@ describe("OverlayApp answer streaming", () => {
     expect(screen.getByTestId("overlay-answer-phase")).toHaveTextContent("Gagal");
 
     await user.click(screen.getByRole("button", { name: /^Ulangi/ }));
-    await waitFor(() => expect(start).toHaveBeenCalledWith({ retry: true }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith({ retry: true, style: null }));
     await waitFor(() =>
       expect(screen.getByTestId("overlay-answer-phase")).toHaveTextContent("Menulis"),
     );
@@ -506,6 +509,63 @@ describe("OverlayApp answer streaming", () => {
     });
     await emitAnswer(answerState({ id: "a2", revision: 1, text: "Asked for." }));
     expect(screen.getByTestId("overlay-answer-text")).toHaveTextContent("Asked for.");
+  });
+
+  it("asks for the same answer shorter or as points, only while the session runs", async () => {
+    const start = vi.fn(() => answerState({ id: "a2", revision: 1 }));
+    mockCommands(overlayBase({
+      getSessionStatus: () => live,
+      getSessionTranscript: () => [],
+      getAnswerState: () => answerState({ revision: 2, text: "Long answer.", phase: "Complete" }),
+      startAnswer: start,
+    }));
+    const user = userEvent.setup();
+    render(<OverlayApp />);
+
+    const shorter = await screen.findByRole("button", { name: "Pendek" });
+    await waitFor(() => expect(shorter).toBeEnabled());
+    await user.click(shorter);
+    expect(start).toHaveBeenLastCalledWith({ retry: false, style: "Short" });
+
+    await emitAnswer(answerState({ id: "a2", revision: 2, text: "Short.", phase: "Complete" }));
+    await user.click(screen.getByRole("button", { name: "Poin" }));
+    expect(start).toHaveBeenLastCalledWith({ retry: false, style: "Bullets" });
+  });
+
+  it("ends the session from the overlay only after confirming", async () => {
+    const stop = vi.fn(() => IDLE_SESSION);
+    mockCommands(overlayBase({
+      getSessionStatus: () => live,
+      getSessionTranscript: () => [],
+      stopInterviewSession: stop,
+    }));
+    const user = userEvent.setup();
+    render(<OverlayApp />);
+
+    await user.click(await screen.findByRole("button", { name: "Akhiri sesi…" }));
+    expect(stop).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Lanjutkan sesi" }));
+    expect(screen.queryByTestId("overlay-end-confirm")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Akhiri sesi…" }));
+    await user.click(screen.getByRole("button", { name: "Akhiri sesi" }));
+    await waitFor(() => expect(stop).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("button", { name: "Akhiri sesi…" })).not.toBeInTheDocument();
+  });
+
+  it("says in plain words what broke and keeps the raw detail", async () => {
+    mockCommands(overlayBase({
+      getSessionStatus: () => ({
+        ...live, system_connection: "Error", error: "The interviewer audio stopped transcribing unexpectedly.",
+      }),
+      getSessionTranscript: () => [],
+    }));
+    render(<OverlayApp />);
+
+    const problem = await screen.findByTestId("overlay-session-error");
+    expect(problem).toHaveTextContent("Suara pewawancara tidak terbaca");
+    expect(problem).toHaveTextContent("stopped transcribing unexpectedly");
+    expect(screen.getByTestId("overlay-state")).toHaveTextContent("Bermasalah");
   });
 
   it("switches automatic replies during a session", async () => {

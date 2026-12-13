@@ -65,7 +65,7 @@ export function Preparation({ draft, setDraft, onBack, onPractice, onProfileSave
         <button type="button" className="icon-btn" aria-label={t("workspace.back")} onClick={onBack}>
           <ArrowLeft size={18} aria-hidden="true" />
         </button>
-        <h1 className="font-serif text-[28px] leading-9 font-medium">{t("prep.title")}</h1>
+        <h1 className="text-[28px] leading-9 font-medium">{t("prep.title")}</h1>
       </div>
 
       <section className="section">

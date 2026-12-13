@@ -1,35 +1,56 @@
-/* Design tokens, direction "Naskah": warm, calm, the opening line first. */
+/* Design tokens, direction "Sinyal": one console, the signal path from voice to screen. */
 @theme {
-  --color-bg: #181512;
-  --color-surface: #211d19;
-  --color-raised: #2b2621;
-  --color-hover: #342e28;
-  --color-ink: #f3ede3;
-  --color-muted: #c9bfb1;
-  --color-subtle: #aaa091;
-  --color-accent: #9bbcf7;
-  --color-ok: #9fd39a;
+  --color-bg: #101715;
+  --color-surface: #18211e;
+  --color-raised: #22302b;
+  --color-hover: #293a33;
+  --color-ink: #e9f2ed;
+  --color-muted: #a9bcb3;
+  --color-subtle: #93a69d;
+  --color-accent: #cbe86b;
+  --color-ok: #7fd8b0;
   --color-warn: #efc06a;
-  --color-bad: #ff9f90;
-  --color-line: #3b342c;
-  --color-strong: #827769;
-  --color-primary: #f0e6d4;
-  --color-primary-hover: #fff8ea;
-  --color-on-primary: #1b1712;
-  --color-overlay: rgb(24 21 18 / 0.96);
+  --color-bad: #ff9d94;
+  --color-line: #2a3833;
+  --color-strong: #6f827a;
+  --color-primary: #cbe86b;
+  --color-primary-hover: #dbf58a;
+  --color-on-primary: #161d05;
+  --color-overlay: rgb(16 23 21 / 0.96);
 
-  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-serif: ui-serif, "New York", "Iowan Old Style", Charter, Georgia, serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Avenir Next", Avenir, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
 
-  --radius-control: 8px;
-  --radius-panel: 12px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
   --radius-window: 14px;
 }
 
 @layer base {
   :root {
     color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --color-bg: #f2f5f1;
+      --color-surface: #ffffff;
+      --color-raised: #e2e9e2;
+      --color-hover: #d8e2da;
+      --color-ink: #13201a;
+      --color-muted: #47584e;
+      --color-subtle: #52635a;
+      --color-accent: #46660f;
+      --color-ok: #146c52;
+      --color-warn: #855400;
+      --color-bad: #b3261e;
+      --color-line: #d8e0d9;
+      --color-strong: #6c7c72;
+      --color-primary: #46660f;
+      --color-primary-hover: #37520b;
+      --color-on-primary: #ffffff;
+      --color-overlay: rgb(242 245 241 / 0.97);
+    }
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
@@ -98,6 +119,20 @@
     color: var(--color-subtle);
   }
 
+  .overlay-toggle {
+    display: inline-flex;
+    min-height: 26px;
+    align-items: center;
+    gap: 5px;
+    border-radius: var(--radius-control);
+    padding: 0 3px;
+    white-space: nowrap;
+  }
+  .overlay-toggle:hover {
+    background: var(--color-hover);
+    color: var(--color-ink);
+  }
+
   .icon-btn {
     display: inline-grid;
     width: 28px;
@@ -151,8 +186,7 @@
     padding: 20px 0;
   }
   .section > h2 {
-    font-family: var(--font-serif);
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 600;
     line-height: 24px;
   }
@@ -191,6 +225,64 @@
   [aria-checked="true"] > .switch::after {
     left: 14px;
     background: var(--color-bg);
+  }
+
+  .rail-key {
+    display: flex;
+    min-height: 30px;
+    height: 50px;
+    flex: 0 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--color-ink);
+  }
+  .rail-key:hover {
+    border-color: var(--color-muted);
+    background: var(--color-hover);
+  }
+  .rail-key:disabled,
+  .rail-key:disabled:hover {
+    border-color: var(--color-line);
+    background: transparent;
+    color: var(--color-subtle);
+    opacity: 0.6;
+  }
+  .rail-key-primary,
+  .rail-key-primary:hover {
+    height: 62px;
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .rail-key-primary:hover {
+    background: var(--color-primary-hover);
+  }
+  .rail-key-primary:disabled,
+  .rail-key-primary:disabled:hover {
+    border-color: var(--color-line);
+    background: var(--color-raised);
+  }
+  .rail-key-danger {
+    border-color: var(--color-strong);
+    color: var(--color-bad);
+  }
+  /* A short overlay keeps every key, as icons. */
+  @media (max-height: 420px) {
+    .rail-key,
+    .rail-key-primary {
+      height: 32px;
+    }
+    .rail-key > span,
+    .rail-key > kbd {
+      display: none;
+    }
   }
 
   .kbd {
