@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
-  commands, type OverlayState, type PermissionStatus, type PrivacyPane,
+  type OverlayState, type PermissionStatus, type PrivacyPane,
   type ShortcutBindingStatus_Serialize,
 } from "../bindings";
 import { setAppLanguage, type SupportedLanguage } from "../i18n";
@@ -10,9 +10,12 @@ import { ANSWER_SIZE_KEY, ANSWER_SIZES, readAnswerSize } from "../overlay/useAns
 import { Segmented } from "../ui/Segmented";
 import { Switch } from "../ui/Switch";
 import { formatIpcError } from "../utils/error";
+import { RestartPrompt } from "./PermissionGuide";
+import { PermissionRequestButton } from "./PermissionRequestButton";
 import { SettingsTab } from "./SettingsTab";
 import { ShortcutsSection } from "./ShortcutsSection";
 import { SpeechEngineCard } from "./SpeechEngineCard";
+import type { Permissions } from "./usePermissionStatus";
 
 // Risk-spike diagnostics ship only in development builds.
 const Diagnostics = import.meta.env.DEV ? lazy(() => import("./Diagnostics")) : null;
@@ -78,32 +81,12 @@ function OverlaySection({ overlay, onToggleVisible, onToggleProtection, onToggle
   );
 }
 
-function PermissionsSection() {
+function PermissionsSection({ permissions }: { permissions: Permissions }) {
   const { t } = useTranslation();
-  const [status, setStatus] = useState<PermissionStatus | null>(null);
+  const { status, error: statusError, restartReady } = permissions;
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    const refresh = () => {
-      commands
-        .getPermissionStatus()
-        .then((next) => {
-          if (active) setStatus(next);
-        })
-        .catch((err: unknown) => {
-          if (active) setError(formatIpcError(err));
-        });
-    };
-    refresh();
-    window.addEventListener("focus", refresh);
-    return () => {
-      active = false;
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
-
-  if (!status) return <p className={error ? "text-xs text-bad" : "hint"}>{error || t("permissions.checking")}</p>;
+  if (!status) return <p className={statusError ? "text-xs text-bad" : "hint"}>{statusError || t("permissions.checking")}</p>;
 
   const rows: Array<[PrivacyPane, string, PermissionStatus["microphone"]]> = [
     ["ScreenRecording", t("permissions.screenRecording"), status.screen_recording],
@@ -119,18 +102,27 @@ function PermissionsSection() {
           <span className={`text-xs ${state === "Granted" ? "text-ok" : "text-warn"}`}>
             {t(`permissions.state.${state}`)}
           </span>
-          <button type="button" className="btn btn-quiet" aria-label={`${t("permissions.openSettings")}: ${label}`}
-            onClick={() => void commands.openPrivacySettings(pane).catch((err: unknown) => setError(formatIpcError(err)))}>
-            {t("permissions.openSettings")}
-          </button>
+          <PermissionRequestButton pane={pane} state={state} label={label} permissions={permissions}
+            onError={setError} />
+          {(state === "Granted" || state === "Denied") && (
+            <button type="button" className="btn btn-quiet" aria-label={`${t("permissions.openSettings")}: ${label}`}
+              onClick={() => void permissions.openSettings(pane).catch((err: unknown) => setError(formatIpcError(err)))}>
+              {t("permissions.openSettings")}
+            </button>
+          )}
         </div>
       ))}
-      {error && <p role="alert" className="text-xs text-bad">{error}</p>}
+      {status.screen_recording === "Denied" && (
+        <p className="hint mt-2">{t("permissions.screenRecordingAdd")} {t("permissions.restartHint")}</p>
+      )}
+      {permissions.offerRestart && <RestartPrompt ready={restartReady} onError={setError} />}
+      {(error || statusError) && <p role="alert" className="text-xs text-bad">{error || statusError}</p>}
     </div>
   );
 }
 
 interface SettingsViewProps {
+  permissions: Permissions;
   overlay: OverlayState;
   shortcuts: ShortcutBindingStatus_Serialize[];
   onShortcuts: (shortcuts: ShortcutBindingStatus_Serialize[]) => void;
@@ -140,7 +132,7 @@ interface SettingsViewProps {
   onChanged: () => void;
 }
 
-export function SettingsView({ overlay, shortcuts, onShortcuts, onChanged, ...overlayActions }: SettingsViewProps) {
+export function SettingsView({ permissions, overlay, shortcuts, onShortcuts, onChanged, ...overlayActions }: SettingsViewProps) {
   const { t, i18n } = useTranslation();
   const [diagnostics, setDiagnostics] = useState(false);
   const language: SupportedLanguage = i18n.language === "en" ? "en" : "id";
@@ -149,12 +141,16 @@ export function SettingsView({ overlay, shortcuts, onShortcuts, onChanged, ...ov
     <>
       <h1 className="mb-4 text-[28px] leading-9 font-medium">{t("nav.settings")}</h1>
       <Section title={t("prefs.answerAi")}><SettingsTab onChanged={onChanged} /></Section>
-      <Section title={t("prefs.transcription")}><SpeechEngineCard onChanged={onChanged} /></Section>
+      <Section title={t("prefs.transcription")}>
+        <SpeechEngineCard permissionRevision={permissions.requestRevision} onChanged={onChanged} />
+      </Section>
       <Section title={t("prefs.overlay")}><OverlaySection overlay={overlay} {...overlayActions} /></Section>
       <Section title={t("prefs.shortcuts")}>
         <ShortcutsSection shortcuts={shortcuts} onChange={onShortcuts} />
       </Section>
-      <Section title={t("prefs.permissions")}><PermissionsSection /></Section>
+      <Section title={t("prefs.permissions")}>
+        <PermissionsSection permissions={permissions} />
+      </Section>
       <Section title={t("prefs.general")}>
         <div className="flex items-center gap-3">
           <p className="flex-1">{t("language.label")}</p>

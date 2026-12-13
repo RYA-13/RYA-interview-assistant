@@ -6,16 +6,15 @@ import { commands, type OverlayState, type PermissionState } from "../bindings";
 import { Segmented } from "../ui/Segmented";
 import { Switch } from "../ui/Switch";
 import { formatIpcError } from "../utils/error";
-import { missingPermissions, PermissionGuide } from "./PermissionGuide";
+import { PermissionGuide } from "./PermissionGuide";
 import { LANGUAGES, MODES, type SessionDraft } from "./sessionDraft";
 import type { Readiness } from "./useReadiness";
 
 /** How many things must be fixed before a session can work. */
 export function blockerCount(readiness: Readiness): number {
-  const permissions = readiness.permissions && missingPermissions(readiness.permissions).length > 0;
   // A missing Apple Speech permission is already part of the permission blocker.
   const transcription = readiness.engine === "ElevenLabs" && readiness.transcriptionReady === false;
-  return [permissions, transcription, readiness.writerReady === false].filter(Boolean).length;
+  return [readiness.permissions.blocked, transcription, readiness.writerReady === false].filter(Boolean).length;
 }
 
 interface HomeProps {
@@ -40,7 +39,8 @@ export function Home({
   const [signInError, setSignInError] = useState("");
   const blockers = blockerCount(readiness);
   const translate = draft.mode === "Translate";
-  const { provider, permissions, engine } = readiness;
+  const { provider, engine } = readiness;
+  const permissions = readiness.permissions.status;
   const providerName = provider ? t(`settings.providers.${provider}`) : "";
   const accountProvider = provider === "Codex" || provider === "ClaudeCode" || provider === "Antigravity"
     ? provider : null;
@@ -60,12 +60,13 @@ export function Home({
     }
   }
 
-  // "Not asked yet" is not a problem: macOS asks when the session starts.
   const access = (state: PermissionState | undefined): [Tone, string] =>
     state === "Granted" ? ["ok", t("chain.allowed")]
       : state === undefined ? ["later", t("chain.unchecked")]
-        : state === "NotDetermined" ? ["later", t("chain.askedLater")]
-          : ["blocked", t("chain.denied")];
+        : ["blocked", t(state === "NotDetermined" ? "permissions.state.NotDetermined" : "chain.denied")];
+  // Granted while RYA was already open: capture starts working only after a restart.
+  const systemAudio: [Tone, string] = readiness.permissions.restartReady
+    ? ["warn", t("chain.restart")] : access(permissions?.screen_recording);
 
   const speechBlocked = !!permissions?.speech_required
     && permissions.speech_recognition !== "Granted" && permissions.speech_recognition !== "NotDetermined";
@@ -86,12 +87,12 @@ export function Home({
         </h1>
         <p className="mt-0.5 text-muted">{t("chain.intro")}</p>
 
-        <PermissionGuide onGranted={onRecheck} />
+      <PermissionGuide permissions={readiness.permissions} />
 
         <ol aria-label={t("chain.label")} className="mt-5">
           <Node icon={Mic} title={t("chain.mic")} detail={t("chain.micDetail")} state={access(permissions?.microphone)} />
           <Node icon={AudioLines} title={t("chain.system")} detail={t("chain.systemDetail")}
-            state={access(permissions?.screen_recording)} />
+            state={systemAudio} />
           <Node icon={Type} title={t("home.transcription")}
             detail={engine ? t(`chain.engine.${engine}`) : ""} state={transcription}>
             {engine === "ElevenLabs" && readiness.transcriptionReady === false && (

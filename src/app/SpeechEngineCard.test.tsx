@@ -90,6 +90,33 @@ describe("SpeechEngineCard", () => {
     expect(screen.queryByRole("button", { name: "Allow speech recognition" })).not.toBeInTheDocument();
   });
 
+  it("reads the status again when the user returns from System Settings", async () => {
+    let authorization: AppleSpeechStatus["authorization"] = "Denied";
+    mockCommands({
+      getSttSettings: () => ({ engine: "AppleSpeech" }),
+      getAppleSpeechStatus: () => ({ ...READY, authorization }),
+    });
+    render(<SpeechEngineCard />);
+    expect(await screen.findByRole("note")).toHaveTextContent("System Settings");
+
+    authorization = "Authorized";
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(screen.queryByRole("note")).not.toBeInTheDocument());
+  });
+
+  it("explains a system restriction without asking the user to grant access", async () => {
+    mockCommands({
+      getSttSettings: () => ({ engine: "AppleSpeech" }),
+      getAppleSpeechStatus: () => ({ ...READY, authorization: "Restricted" }),
+    });
+    render(<SpeechEngineCard />);
+
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent(/Screen Time|administrator/i);
+    expect(note).not.toHaveTextContent("System Settings");
+    expect(screen.queryByRole("button", { name: "Allow speech recognition" })).not.toBeInTheDocument();
+  });
+
   it("keeps the previous engine and reports the error when saving fails", async () => {
     mockCommands({
       getSttSettings: () => ({ engine: "ElevenLabs" }),

@@ -297,7 +297,8 @@
         "onDevice": "On this Mac, audio is not sent to Apple",
         "online": "Uses Apple servers for this language",
         "allow": "Allow speech recognition",
-        "deniedHint": "Speech recognition is blocked. Enable RYA in System Settings > Privacy & Security > Speech Recognition, then reopen this tab.",
+        "deniedHint": "Enable RYA in System Settings > Privacy & Security > Speech Recognition, then return to RYA.",
+        "restrictedHint": "This Mac restricts speech recognition. Check Screen Time restrictions or contact your administrator.",
         "authorization": {
           "NotDetermined": "Not asked yet",
           "Denied": "Denied",
@@ -484,12 +485,13 @@
       "NotDetermined": "Not asked yet",
       "Restricted": "Blocked by the system"
     },
+    "request": "Request access",
     "openSettings": "Open System Settings",
+    "screenRecordingAdd": "If no prompt appears, open System Settings. If RYA is missing from the list, click + and select RYA Interview Assistant.app.",
     "restartHint": "After turning on Screen Recording, quit and reopen RYA. macOS only applies this permission to a freshly launched app.",
     "restartReady": "The permission is on. Restart RYA so Screen Recording takes effect.",
     "restart": "Restart RYA",
     "checking": "Checking permissions…",
-    "request": "Request access",
     "restartAfterAsk": "Turned it on in System Settings? Restart RYA for it to take effect."
   },
   "nav": {
@@ -641,7 +643,6 @@
     },
     "allowed": "Allowed",
     "denied": "Not allowed",
-    "askedLater": "Asked at start",
     "unchecked": "Not checked",
     "ready": "Ready",
     "noKey": "No key",
@@ -649,7 +650,8 @@
     "signedOut": "Signed out",
     "protected": "Protection on. Test it in your meeting app.",
     "unprotected": "Protection off. The overlay shows when you share your screen.",
-    "exposed": "Visible"
+    "exposed": "Visible",
+    "restart": "Needs a restart"
   },
   "inspector": {
     "title": "This session",

@@ -8,6 +8,7 @@ import {
   type CandidateProfile_Serialize,
   type OverlayDiagnosticReport_Serialize,
   type OverlayState,
+  type PermissionStatus,
   type SavedAnswer_Serialize as SavedAnswer,
   type SecretKeyStatus,
   type SessionStatus_Serialize,
@@ -125,10 +126,211 @@ function createProfile(): CandidateProfile_Serialize {
 const nav = (user: ReturnType<typeof userEvent.setup>, name: string) =>
   user.click(within(screen.getByRole("navigation", { name: /Menu utama|Main menu/ })).getByRole("button", { name }));
 
+// Settings is a drawer over the console, which stays in the page behind it.
+const settings = () => within(screen.getByRole("dialog", { name: "Pengaturan" }));
+const closePanel = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole("button", { name: "Tutup panel" }));
+
 describe("MainApp", () => {
   beforeEach(async () => {
     window.localStorage.clear();
     await setAppLanguage("id");
+  });
+
+  it("cannot start while readiness is still being checked", async () => {
+    const start = vi.fn(createIdleSession);
+    mockCommands({ getSttSettings: () => new Promise<never>(() => {}), startConfiguredSession: start });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await screen.findByRole("heading", { name: "Memeriksa kesiapan…" });
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeDisabled();
+    await user.keyboard("{Meta>}{Enter}{/Meta}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("requests microphone access from Settings before enabling Start", async () => {
+    let status: PermissionStatus = {
+      screen_recording: "Granted", microphone: "NotDetermined", speech_recognition: "Granted", speech_required: false,
+    };
+    const request = vi.fn(() => {
+      status = { ...status, microphone: "Granted" };
+      return "Granted" as const;
+    });
+    mockCommands({ getPermissionStatus: () => status, requestMicrophonePermission: request });
+    const user = userEvent.setup();
+    render(<MainApp />);
+
+    const button = { name: "Minta izin: Mikrofon" };
+    await screen.findByRole("button", button);
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeDisabled();
+    expect(request).not.toHaveBeenCalled();
+    await nav(user, "Pengaturan");
+    expect(screen.queryByRole("button", { name: "Buka Pengaturan Sistem: Mikrofon" })).toBeNull();
+    await user.click(await settings().findByRole("button", button));
+
+    expect(request).toHaveBeenCalledOnce();
+    await screen.findByRole("button", { name: "Buka Pengaturan Sistem: Mikrofon" });
+    expect(settings().queryByRole("button", button)).toBeNull();
+    await closePanel(user);
+    await screen.findByRole("heading", { name: "Semua siap." });
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeEnabled();
+  });
+
+  it("opens the microphone privacy pane after macOS denies access", async () => {
+    let status: PermissionStatus = {
+      screen_recording: "Granted", microphone: "NotDetermined", speech_recognition: "Granted", speech_required: false,
+    };
+    const request = vi.fn(() => {
+      status = { ...status, microphone: "Denied" };
+      return "Denied" as const;
+    });
+    const openSettings = vi.fn(() => null);
+    mockCommands({ getPermissionStatus: () => status, requestMicrophonePermission: request, openPrivacySettings: openSettings });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await nav(user, "Pengaturan");
+    const button = { name: "Minta izin: Mikrofon" };
+    await user.click(await settings().findByRole("button", button));
+    await user.click(await screen.findByRole("button", { name: "Buka Pengaturan Sistem: Mikrofon" }));
+
+    expect(settings().getByText("Belum diizinkan")).toBeInTheDocument();
+    expect(settings().queryByRole("button", button)).toBeNull();
+    expect(openSettings).toHaveBeenCalledWith({ pane: "Microphone" });
+  });
+
+  it("requests speech recognition from macOS permissions and updates the Apple Speech card", async () => {
+    let status: PermissionStatus = {
+      screen_recording: "Granted", microphone: "Granted", speech_recognition: "NotDetermined", speech_required: true,
+    };
+    const request = vi.fn(() => {
+      status = { ...status, speech_recognition: "Granted" };
+      return "Authorized" as const;
+    });
+    mockCommands({
+      getPermissionStatus: () => status,
+      getSttSettings: () => ({ engine: "AppleSpeech" }),
+      getAppleSpeechStatus: () => ({
+        authorization: status.speech_recognition === "Granted" ? "Authorized" : "NotDetermined",
+        available: true, on_device: true, locale: "en_US",
+      }),
+      requestAppleSpeechPermission: request,
+    });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await nav(user, "Pengaturan");
+    const card = await screen.findByTestId("speech-engine-card");
+    expect(await within(card).findByRole("button", { name: "Izinkan pengenalan suara" })).toBeInTheDocument();
+
+    await user.click(await settings().findByRole("button", { name: "Minta izin: Pengenalan ucapan" }));
+
+    expect(request).toHaveBeenCalledOnce();
+    await waitFor(() => expect(within(card).queryByRole("button", { name: "Izinkan pengenalan suara" })).not.toBeInTheDocument());
+  });
+
+  it("opens the speech privacy pane after a refusal and keeps ElevenLabs usable", async () => {
+    const openSettings = vi.fn(() => null);
+    const requestSpeech = vi.fn(() => "Denied" as const);
+    mockCommands({
+      getPermissionStatus: () => ({
+        screen_recording: "Granted", microphone: "Granted", speech_recognition: "Denied", speech_required: false,
+      }),
+      openPrivacySettings: openSettings,
+      requestAppleSpeechPermission: requestSpeech,
+    });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await screen.findByRole("heading", { name: "Semua siap." });
+    await user.click(screen.getByRole("button", { name: "Mulai sesi" }));
+    const check = await screen.findByRole("dialog", { name: "Cek audio" });
+    expect(within(check).queryByText("Pengenalan ucapan")).not.toBeInTheDocument();
+    await user.click(within(check).getByRole("button", { name: "Tutup" }));
+    await nav(user, "Pengaturan");
+    await user.click(await screen.findByRole("button", { name: "Buka Pengaturan Sistem: Pengenalan ucapan" }));
+    expect(openSettings).toHaveBeenCalledWith({ pane: "SpeechRecognition" });
+    expect(requestSpeech).not.toHaveBeenCalled();
+  });
+
+  it("hides the speech settings link if macOS restricts access", async () => {
+    mockCommands({
+      getPermissionStatus: () => ({
+        screen_recording: "Granted", microphone: "Granted", speech_recognition: "Restricted", speech_required: true,
+      }),
+      getSttSettings: () => ({ engine: "AppleSpeech" }),
+      getAppleSpeechStatus: () => ({ authorization: "Restricted", available: false, on_device: false, locale: "id_ID" }),
+    });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await nav(user, "Pengaturan");
+    await settings().findByText("Diblokir oleh sistem");
+    expect(screen.queryByRole("button", { name: /: Pengenalan ucapan/ })).not.toBeInTheDocument();
+  });
+
+  it("offers a restart in Settings when screen access changes on return from macOS", async () => {
+    let status: PermissionStatus = {
+      screen_recording: "Denied", microphone: "Granted", speech_recognition: "Granted", speech_required: false,
+    };
+    const restart = vi.fn(() => null);
+    mockCommands({ getPermissionStatus: () => status, restartApp: restart });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await nav(user, "Pengaturan");
+    await settings().findByRole("button", { name: /Minta izin: Perekaman layar/ });
+
+    status = { ...status, screen_recording: "Granted" };
+    window.dispatchEvent(new Event("focus"));
+    await user.click(await settings().findByRole("button", { name: "Mulai ulang RYA" }));
+    expect(restart).toHaveBeenCalledOnce();
+  });
+
+  it("keeps Start disabled across tabs until RYA reopens with screen access", async () => {
+    let status: PermissionStatus = {
+      screen_recording: "Denied", microphone: "Granted", speech_recognition: "Granted", speech_required: false,
+    };
+    mockCommands({ getPermissionStatus: () => status });
+    const user = userEvent.setup();
+    const app = render(<MainApp />);
+    await nav(user, "Pengaturan");
+    await settings().findByRole("button", { name: /Minta izin: Perekaman layar/ });
+    status = { ...status, screen_recording: "Granted" };
+    window.dispatchEvent(new Event("focus"));
+    await settings().findByRole("button", { name: "Mulai ulang RYA" });
+
+    await closePanel(user);
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Mulai ulang RYA" })).toBeVisible();
+    expect(screen.getByText("Perlu mulai ulang")).toBeInTheDocument();
+    // Going to preparation and back must not lose the offer.
+    await user.click(screen.getByRole("button", { name: "Persiapan lengkap" }));
+    await user.click(screen.getByRole("button", { name: "Kembali" }));
+    expect(screen.getByRole("button", { name: "Mulai ulang RYA" })).toBeVisible();
+    app.unmount();
+
+    render(<MainApp />);
+    await screen.findByRole("heading", { name: "Semua siap." });
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Mulai ulang RYA" })).toBeNull();
+  });
+
+  it("keeps the Settings fallback across tabs after an unsuccessful screen request", async () => {
+    mockCommands({
+      getPermissionStatus: () => ({
+        screen_recording: "Denied", microphone: "Granted", speech_recognition: "Granted", speech_required: false,
+      }),
+      requestSystemAudioPermission: () => ({
+        supported: true, granted: false, display_count: 0, target_sample_rate_hz: 16000,
+        target_channels: 1, backend: "ScreenCaptureKit", detail: "",
+      }),
+    });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    const request = { name: /Minta izin: Perekaman layar/ };
+    await user.click(await screen.findByRole("button", request));
+    await nav(user, "Pengaturan");
+    await screen.findByRole("button", { name: /Buka Pengaturan Sistem: Perekaman layar/ });
+    expect(settings().queryByRole("button", request)).toBeNull();
+    await closePanel(user);
+    await screen.findByRole("button", { name: "Buka Pengaturan Sistem" });
+    expect(screen.queryByRole("button", request)).toBeNull();
   });
 
   it("prepares, checks audio, starts one session, shows only its status, and ends it after confirming", async () => {
@@ -364,8 +566,8 @@ describe("MainApp", () => {
     const user = userEvent.setup();
     render(<MainApp />);
     await nav(user, "Pengaturan");
-    // The console stays behind the drawer, so look only inside it.
-    const settings = () => within(screen.getByRole("dialog"));
+    // Found without a name, because this test also switches the interface language.
+    const inDrawer = () => within(screen.getByRole("dialog"));
 
     const visible = await screen.findByRole("switch", { name: "Tampilkan overlay" });
     await user.click(visible);
@@ -398,9 +600,9 @@ describe("MainApp", () => {
     await user.click(screen.getByRole("button", { name: "Mulai Tangkap Audio Sistem" }));
     expect(await screen.findByRole("button", { name: "Hentikan Audio Sistem" })).toBeInTheDocument();
 
-    await user.click(settings().getByRole("radio", { name: "English" }));
+    await user.click(inDrawer().getByRole("radio", { name: "English" }));
     expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
-    await user.click(settings().getByRole("radio", { name: "Indonesia" }));
+    await user.click(inDrawer().getByRole("radio", { name: "Indonesia" }));
     expect(await screen.findByRole("heading", { name: "Pengaturan" })).toBeInTheDocument();
   });
 

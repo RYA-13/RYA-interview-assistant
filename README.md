@@ -42,12 +42,14 @@ Build bawaan hanya memakai tanda tangan *ad-hoc* yang berubah di setiap build, s
 
 ### Izin macOS
 
-RYA memeriksa izin sebelum sesi dimulai dan menjelaskannya di layar utama dan dialog **Cek audio**. Tombol **Minta izin** membuat macOS mencantumkan RYA di daftar Perekaman Layar, dan tombol lain membuka panel Pengaturan Sistem yang tepat.
+RYA memeriksa izin sebelum sesi dimulai dan menjelaskannya di layar utama, di **Pengaturan → Izin macOS**, dan di dialog **Cek audio**. Gunakan **Minta izin** untuk menampilkan permintaan dari macOS. Kalau RYA belum terdaftar di panel **Perekaman Layar & Audio Sistem**, klik **+** di panel itu dan pilih **RYA Interview Assistant.app**. Untuk **Pengenalan Ucapan**, macOS menambahkan RYA setelah aplikasi meminta izin.
+
+Untuk menguji izin macOS, buka **RYA Interview Assistant.app** dari Finder. Saat menjalankan `pnpm tauri:dev` dari terminal, macOS bisa mencatat permintaan izin atas nama aplikasi terminal.
 
 | Izin | Dipakai untuk | Catatan |
 |---|---|---|
 | Perekaman Layar & Audio Sistem | Suara pewawancara (ScreenCaptureKit) | Setelah diaktifkan, **mulai ulang RYA** (tombol tersedia). macOS hanya menerapkannya pada app yang baru dibuka. |
-| Mikrofon | Suara Anda | Prompt muncul sekali, sebelum sesi dimulai. |
+| Mikrofon | Suara Anda | Klik **Minta izin** di Sesi atau Pengaturan. Setelah diizinkan, Anda bisa membuka Cek audio. |
 | Speech Recognition | Hanya untuk mesin Apple Speech | Apple Speech juga butuh Dictation aktif di Pengaturan Sistem > Keyboard. |
 
 Kalau Keychain menolak akses (dialog ditolak, keychain terkunci, atau tanda tangan app berubah), RYA tetap memakai API key dari environment bila ada, dan kalau tidak, pesan error menjelaskan cara memperbaikinya.

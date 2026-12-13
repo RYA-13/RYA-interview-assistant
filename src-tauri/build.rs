@@ -65,6 +65,7 @@ fn main() {
             "request_apple_speech_permission",
             // Privacy permission guidance
             "get_permission_status",
+            "request_microphone_permission",
             "open_privacy_settings",
             "restart_app",
         ]),

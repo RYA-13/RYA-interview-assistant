@@ -13,7 +13,10 @@ import { ApiKeyRow } from "./ProviderCredentials";
 const ENGINES: readonly SttEngine[] = ["ElevenLabs", "AppleSpeech"];
 
 /** Chooses which engine transcribes live sessions and shows Apple Speech readiness. */
-export function SpeechEngineCard({ onChanged }: { onChanged?: () => void }) {
+export function SpeechEngineCard({ onChanged, permissionRevision = 0 }: {
+  onChanged?: () => void;
+  permissionRevision?: number;
+}) {
   const { t } = useTranslation();
   const [engine, setEngine] = useState<SttEngine | null>(null);
   const [status, setStatus] = useState<AppleSpeechStatus | null>(null);
@@ -28,14 +31,13 @@ export function SpeechEngineCard({ onChanged }: { onChanged?: () => void }) {
     };
   }, []);
 
-  const refreshStatus = useCallback(async () => {
-    try {
-      const next = await commands.getAppleSpeechStatus(null);
+  const refreshStatus = useCallback(() => commands.getAppleSpeechStatus(null)
+    .then((next) => {
       if (mounted.current) setStatus(next);
-    } catch (err) {
+    })
+    .catch((err: unknown) => {
       if (mounted.current) setError(formatIpcError(err));
-    }
-  }, []);
+    }), []);
 
   useEffect(() => {
     commands
@@ -44,12 +46,19 @@ export function SpeechEngineCard({ onChanged }: { onChanged?: () => void }) {
         if (!mounted.current) return;
         // A choice made while this load was in flight wins.
         setEngine((current) => current ?? settings.engine);
-        if (settings.engine === "AppleSpeech") void refreshStatus();
       })
       .catch((err: unknown) => {
         if (mounted.current) setError(formatIpcError(err));
       });
-  }, [refreshStatus]);
+  }, []);
+
+  useEffect(() => {
+    if (engine !== "AppleSpeech") return;
+    void refreshStatus();
+    const refreshOnFocus = () => void refreshStatus();
+    window.addEventListener("focus", refreshOnFocus);
+    return () => window.removeEventListener("focus", refreshOnFocus);
+  }, [engine, permissionRevision, refreshStatus]);
 
   const choose = async (next: SttEngine) => {
     if (busy || next === engine) return;
@@ -60,7 +69,6 @@ export function SpeechEngineCard({ onChanged }: { onChanged?: () => void }) {
       if (!mounted.current) return;
       setEngine(saved.engine);
       onChanged?.();
-      if (saved.engine === "AppleSpeech") await refreshStatus();
     } catch (err) {
       if (mounted.current) setError(formatIpcError(err));
     } finally {
@@ -74,6 +82,7 @@ export function SpeechEngineCard({ onChanged }: { onChanged?: () => void }) {
     try {
       await commands.requestAppleSpeechPermission();
       await refreshStatus();
+      if (mounted.current) onChanged?.();
     } catch (err) {
       if (mounted.current) setError(formatIpcError(err));
     } finally {
@@ -115,10 +124,11 @@ export function SpeechEngineCard({ onChanged }: { onChanged?: () => void }) {
                   {t("settings.stt.apple.allow")}
                 </button>
               )}
-              {(status.authorization === "Denied" || status.authorization === "Restricted") && (
-                <p role="note" className="text-xs text-warn">
-                  {t("settings.stt.apple.deniedHint")}
-                </p>
+              {status.authorization === "Denied" && (
+                <p role="note" className="text-xs text-warn">{t("settings.stt.apple.deniedHint")}</p>
+              )}
+              {status.authorization === "Restricted" && (
+                <p role="note" className="text-xs text-warn">{t("settings.stt.apple.restrictedHint")}</p>
               )}
             </>
           )}

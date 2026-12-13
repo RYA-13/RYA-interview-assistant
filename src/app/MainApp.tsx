@@ -207,7 +207,7 @@ export function MainApp() {
 
   const preparing = !running && screen === "prep";
   const blockers = blockerCount(readiness);
-  const canStart = !running && blockers === 0 && !preflight && screen !== "practice";
+  const canStart = !running && readiness.loaded && blockers === 0 && !preflight && screen !== "practice";
   const elapsed = useElapsed(session.started_at_ms);
   const accelerator = (action: ShortcutBindingStatus_Serialize["action"]) => {
     const binding = shortcuts.find((item) => item.action === action);
@@ -268,7 +268,7 @@ export function MainApp() {
           {t("home.practice")}
         </button>
       )}
-      <button type="button" className="btn btn-primary btn-large" disabled={blockers > 0}
+      <button type="button" className="btn btn-primary btn-large" disabled={!readiness.loaded || blockers > 0}
         onClick={() => setPreflight(true)}>
         {t("home.start")}
         <kbd aria-hidden="true" className="font-mono text-xs">⌘↩</kbd>
@@ -373,7 +373,8 @@ export function MainApp() {
             onClose={closePanel}>
             <View>
               {panel === "settings" && banner}
-              <SettingsView overlay={overlay} shortcuts={shortcuts} onShortcuts={setShortcuts}
+              <SettingsView permissions={readiness.permissions} overlay={overlay} shortcuts={shortcuts}
+                onShortcuts={setShortcuts}
                 onToggleVisible={toggleVisible} onToggleProtection={toggleProtection}
                 onToggleClickThrough={toggleClickThrough} onChanged={recheck} />
             </View>
@@ -382,7 +383,9 @@ export function MainApp() {
       </div>
 
       {palette && <CommandPalette commands={paletteCommands} onClose={() => setPalette(false)} />}
-      {preflight && <AudioCheckDialog onCancel={() => setPreflight(false)} onStart={startSession} />}
+      {preflight && (
+        <AudioCheckDialog permissions={readiness.permissions} onCancel={() => setPreflight(false)} onStart={startSession} />
+      )}
     </div>
   );
 }

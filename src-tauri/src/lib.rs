@@ -30,7 +30,9 @@ use crate::audio::{
     start_system_audio_spike, stop_active_capture_sync, stop_system_audio_spike, AudioSpikeManager,
     SystemAudioLevelEvent, SystemAudioStateEvent,
 };
-use crate::permissions::{get_permission_status, open_privacy_settings, restart_app};
+use crate::permissions::{
+    get_permission_status, open_privacy_settings, request_microphone_permission, restart_app,
+};
 use crate::profile::{
     clear_candidate_profile, get_candidate_profile, get_profile_limits, import_resume_file,
     save_candidate_profile,
@@ -120,6 +122,7 @@ pub fn create_specta_builder() -> Builder<tauri::Wry> {
             get_apple_speech_status,
             request_apple_speech_permission,
             get_permission_status,
+            request_microphone_permission,
             open_privacy_settings,
             restart_app,
         ])
@@ -270,6 +273,7 @@ mod tests {
             "getAppleSpeechStatus",
             "requestAppleSpeechPermission",
             "getPermissionStatus",
+            "requestMicrophonePermission",
             "openPrivacySettings",
             "restartApp",
             "answerStateEvent",
@@ -365,6 +369,7 @@ mod tests {
                 "import_resume_file",
                 "save_candidate_profile",
                 "update_shortcut_binding",
+                "request_microphone_permission",
                 "open_privacy_settings",
                 "restart_app",
                 "login_account",

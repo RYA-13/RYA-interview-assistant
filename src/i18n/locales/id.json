@@ -297,7 +297,8 @@
         "onDevice": "Di Mac ini, audio tidak dikirim ke Apple",
         "online": "Memakai server Apple untuk bahasa ini",
         "allow": "Izinkan pengenalan suara",
-        "deniedHint": "Pengenalan suara diblokir. Aktifkan RYA di Pengaturan Sistem > Privasi & Keamanan > Pengenalan Ucapan, lalu buka ulang tab ini.",
+        "deniedHint": "Aktifkan RYA di Pengaturan Sistem > Privasi & Keamanan > Pengenalan Ucapan, lalu kembali ke RYA.",
+        "restrictedHint": "Mac ini membatasi pengenalan ucapan. Periksa pembatasan Durasi Layar atau hubungi administrator.",
         "authorization": {
           "NotDetermined": "Belum ditanya",
           "Denied": "Ditolak",
@@ -484,12 +485,13 @@
       "NotDetermined": "Belum ditanya",
       "Restricted": "Diblokir oleh sistem"
     },
+    "request": "Minta izin",
     "openSettings": "Buka Pengaturan Sistem",
+    "screenRecordingAdd": "Jika dialog izin tidak muncul, buka Pengaturan Sistem. Jika RYA belum terdaftar, klik + dan pilih RYA Interview Assistant.app.",
     "restartHint": "Setelah mengaktifkan Perekaman Layar, tutup lalu buka kembali RYA. macOS hanya menerapkan izin ini pada aplikasi yang baru dibuka.",
     "restartReady": "Izin sudah aktif. Mulai ulang RYA agar izin Perekaman Layar berlaku.",
     "restart": "Mulai ulang RYA",
     "checking": "Memeriksa izin…",
-    "request": "Minta izin",
     "restartAfterAsk": "Sudah diaktifkan di Pengaturan Sistem? Mulai ulang RYA agar berlaku."
   },
   "nav": {
@@ -641,7 +643,6 @@
     },
     "allowed": "Diizinkan",
     "denied": "Belum diizinkan",
-    "askedLater": "Diminta saat mulai",
     "unchecked": "Belum dicek",
     "ready": "Siap",
     "noKey": "Key belum ada",
@@ -649,7 +650,8 @@
     "signedOut": "Belum masuk",
     "protected": "Proteksi aktif. Uji dulu di aplikasi rapat.",
     "unprotected": "Proteksi mati. Overlay terlihat saat Anda berbagi layar.",
-    "exposed": "Terlihat"
+    "exposed": "Terlihat",
+    "restart": "Perlu mulai ulang"
   },
   "inspector": {
     "title": "Sesi ini",
