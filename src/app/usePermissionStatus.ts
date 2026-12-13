@@ -11,8 +11,9 @@ export function missingPermissions(status: PermissionStatus) {
     { pane: "Microphone", state: status.microphone },
   ];
   if (status.speech_required) rows.push({ pane: "SpeechRecognition", state: status.speech_recognition });
-  // macOS can ask for the microphone and speech recognition when a session starts.
-  return rows.filter(({ state }) => state === "Denied" || state === "Restricted");
+  // Apple Speech can still ask for permission when the session starts.
+  return rows.filter(({ pane, state }) => state === "Denied" || state === "Restricted" ||
+    (pane === "Microphone" && state === "NotDetermined"));
 }
 
 export function usePermissionStatus(revision: number) {

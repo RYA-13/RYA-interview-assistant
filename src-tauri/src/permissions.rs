@@ -2,7 +2,7 @@
 //! through fixing them: a read-only status check, a deep link to the right System Settings pane,
 //! and a restart (Screen Recording only takes effect for a freshly launched process).
 //!
-//! Reading a status never shows a prompt. Only [`ensure_live_session_permissions`] may.
+//! Reading a status never shows a prompt.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -228,6 +228,19 @@ fn speech_required(app: &AppHandle) -> bool {
 #[specta::specta]
 pub fn get_permission_status(app: AppHandle) -> Result<PermissionStatus, AppError> {
     Ok(current_status(speech_required(&app)))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn request_microphone_permission() -> Result<PermissionState, AppError> {
+    #[cfg(target_os = "macos")]
+    {
+        Ok(platform::request_microphone().await)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Ok(PermissionState::Granted)
+    }
 }
 
 /// Opens the System Settings pane where the user can grant the permission.

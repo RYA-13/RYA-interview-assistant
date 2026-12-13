@@ -104,7 +104,7 @@ function PermissionsSection({ permissions }: { permissions: Permissions }) {
           </span>
           <PermissionRequestButton pane={pane} state={state} label={label} permissions={permissions}
             onError={setError} />
-          {state !== "Restricted" && (pane !== "SpeechRecognition" || state !== "NotDetermined") && (
+          {(state === "Granted" || state === "Denied") && (
             <button type="button" className="btn btn-quiet" aria-label={`${t("permissions.openSettings")}: ${label}`}
               onClick={() => void commands.openPrivacySettings(pane).catch((err: unknown) => setError(formatIpcError(err)))}>
               {t("permissions.openSettings")}

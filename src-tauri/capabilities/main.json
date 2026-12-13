@@ -63,6 +63,7 @@
     "allow-get-apple-speech-status",
     "allow-request-apple-speech-permission",
     "allow-get-permission-status",
+    "allow-request-microphone-permission",
     "allow-open-privacy-settings",
     "allow-restart-app"
   ]

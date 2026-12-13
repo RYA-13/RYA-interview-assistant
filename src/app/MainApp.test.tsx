@@ -132,6 +132,56 @@ describe("MainApp", () => {
     await setAppLanguage("id");
   });
 
+  it("requests microphone access from Settings before enabling Start", async () => {
+    let status: PermissionStatus = {
+      screen_recording: "Granted", microphone: "NotDetermined", speech_recognition: "Granted", speech_required: false,
+    };
+    const request = vi.fn(() => {
+      status = { ...status, microphone: "Granted" };
+      return "Granted" as const;
+    });
+    mockCommands({ getPermissionStatus: () => status, requestMicrophonePermission: request });
+    const user = userEvent.setup();
+    render(<MainApp />);
+
+    const button = { name: "Minta izin: Mikrofon" };
+    await screen.findByRole("button", button);
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeDisabled();
+    expect(request).not.toHaveBeenCalled();
+    await nav(user, "Pengaturan");
+    expect(screen.queryByRole("button", { name: "Buka Pengaturan Sistem: Mikrofon" })).toBeNull();
+    await user.click(await screen.findByRole("button", button));
+
+    expect(request).toHaveBeenCalledOnce();
+    await screen.findByRole("button", { name: "Buka Pengaturan Sistem: Mikrofon" });
+    expect(screen.queryByRole("button", button)).toBeNull();
+    await nav(user, "Sesi");
+    await screen.findByRole("heading", { name: "Siap. Mulai kapan saja." });
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeEnabled();
+  });
+
+  it("opens the microphone privacy pane after macOS denies access", async () => {
+    let status: PermissionStatus = {
+      screen_recording: "Granted", microphone: "NotDetermined", speech_recognition: "Granted", speech_required: false,
+    };
+    const request = vi.fn(() => {
+      status = { ...status, microphone: "Denied" };
+      return "Denied" as const;
+    });
+    const openSettings = vi.fn(() => null);
+    mockCommands({ getPermissionStatus: () => status, requestMicrophonePermission: request, openPrivacySettings: openSettings });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await nav(user, "Pengaturan");
+    const button = { name: "Minta izin: Mikrofon" };
+    await user.click(await screen.findByRole("button", button));
+    await user.click(await screen.findByRole("button", { name: "Buka Pengaturan Sistem: Mikrofon" }));
+
+    expect(screen.getByText("Belum diizinkan")).toBeInTheDocument();
+    expect(screen.queryByRole("button", button)).toBeNull();
+    expect(openSettings).toHaveBeenCalledWith({ pane: "Microphone" });
+  });
+
   it("requests speech recognition from macOS permissions and updates the Apple Speech card", async () => {
     let status: PermissionStatus = {
       screen_recording: "Granted", microphone: "Granted", speech_recognition: "NotDetermined", speech_required: true,

@@ -49,7 +49,7 @@ Gunakan **Minta izin** di **Pengaturan → Izin macOS** untuk menampilkan permin
 | Izin | Dipakai untuk | Catatan |
 |---|---|---|
 | Perekaman Layar & Audio Sistem | Suara pewawancara (ScreenCaptureKit) | Setelah diaktifkan, **mulai ulang RYA** (tombol tersedia). macOS hanya menerapkannya pada app yang baru dibuka. |
-| Mikrofon | Suara Anda | Prompt muncul sekali, sebelum sesi dimulai. |
+| Mikrofon | Suara Anda | Klik **Minta izin** di Sesi atau Pengaturan. Setelah diizinkan, Anda bisa membuka Cek audio. |
 | Speech Recognition | Hanya untuk mesin Apple Speech | Apple Speech juga butuh Dictation aktif di Pengaturan Sistem > Keyboard. |
 
 Kalau Keychain menolak akses (dialog ditolak, keychain terkunci, atau tanda tangan app berubah), RYA tetap memakai API key dari environment bila ada, dan kalau tidak, pesan error menjelaskan cara memperbaikinya.

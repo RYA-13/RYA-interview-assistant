@@ -77,6 +77,7 @@ export const commands = {
 	requestAppleSpeechPermission: (options?: InvokeOptions) => __TAURI_INVOKE<AppleSpeechAuthorization>("request_apple_speech_permission", undefined, options),
 	/**  Reports the privacy permissions without ever showing a prompt. */
 	getPermissionStatus: (options?: InvokeOptions) => __TAURI_INVOKE<PermissionStatus>("get_permission_status", undefined, options),
+	requestMicrophonePermission: (options?: InvokeOptions) => __TAURI_INVOKE<PermissionState>("request_microphone_permission", undefined, options),
 	/**  Opens the System Settings pane where the user can grant the permission. */
 	openPrivacySettings: (pane: PrivacyPane, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_privacy_settings", { pane }, options),
 	/**
@@ -720,6 +721,7 @@ export type MockCommandHandlers = {
     getAppleSpeechStatus: (args: { languageCode: string | null }) => AppleSpeechStatus | Promise<AppleSpeechStatus>,
     requestAppleSpeechPermission: () => AppleSpeechAuthorization | Promise<AppleSpeechAuthorization>,
     getPermissionStatus: () => PermissionStatus | Promise<PermissionStatus>,
+    requestMicrophonePermission: () => PermissionState | Promise<PermissionState>,
     openPrivacySettings: (args: { pane: PrivacyPane }) => null | Promise<null>,
     restartApp: () => null | Promise<null>,
 };
@@ -803,6 +805,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "get_apple_speech_status": return mockCommandHandler(mockHandlers.getAppleSpeechStatus, "get_apple_speech_status", args);
             case "request_apple_speech_permission": return mockCommandHandler(mockHandlers.requestAppleSpeechPermission, "request_apple_speech_permission", args);
             case "get_permission_status": return mockCommandHandler(mockHandlers.getPermissionStatus, "get_permission_status", args);
+            case "request_microphone_permission": return mockCommandHandler(mockHandlers.requestMicrophonePermission, "request_microphone_permission", args);
             case "open_privacy_settings": return mockCommandHandler(mockHandlers.openPrivacySettings, "open_privacy_settings", args);
             case "restart_app": return mockCommandHandler(mockHandlers.restartApp, "restart_app", args);
             default: throw new Error(`No mock handler registered for command '${cmd}'`);

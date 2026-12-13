@@ -20,11 +20,14 @@ const ALL_GRANTED: PermissionStatus = {
 };
 
 describe("missingPermissions", () => {
-  it("lists only blocking permissions, ignoring ones macOS will still ask for", () => {
+  it("lists the microphone before its first request and leaves the speech prompt to session start", () => {
     expect(missingPermissions(ALL_GRANTED)).toEqual([]);
     expect(
-      missingPermissions({ ...ALL_GRANTED, screen_recording: "Denied", microphone: "NotDetermined" }),
-    ).toEqual([{ pane: "ScreenRecording", state: "Denied" }]);
+      missingPermissions({ ...ALL_GRANTED, screen_recording: "Denied", microphone: "NotDetermined", speech_required: true }),
+    ).toEqual([
+      { pane: "ScreenRecording", state: "Denied" },
+      { pane: "Microphone", state: "NotDetermined" },
+    ]);
   });
 
   it("only cares about Speech Recognition when Apple Speech is the engine", () => {

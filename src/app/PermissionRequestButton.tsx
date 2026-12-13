@@ -15,9 +15,10 @@ export function PermissionRequestButton({ pane, state, label, permissions, onErr
   const { t } = useTranslation();
   const [pending, setPending] = useState(false);
   const requestScreen = pane === "ScreenRecording" && state === "Denied" && !permissions.screenRequested;
+  const requestMicrophone = pane === "Microphone" && state === "NotDetermined";
   const requestSpeech = pane === "SpeechRecognition" && state === "NotDetermined";
 
-  if (!requestScreen && !requestSpeech) return null;
+  if (!requestScreen && !requestMicrophone && !requestSpeech) return null;
 
   async function request() {
     onError("");
@@ -25,6 +26,8 @@ export function PermissionRequestButton({ pane, state, label, permissions, onErr
     try {
       if (requestScreen) {
         await commands.requestSystemAudioPermission();
+      } else if (requestMicrophone) {
+        await commands.requestMicrophonePermission();
       } else {
         await commands.requestAppleSpeechPermission();
       }

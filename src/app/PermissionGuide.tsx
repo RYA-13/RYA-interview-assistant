@@ -48,7 +48,7 @@ export function PermissionGuide({ permissions }: { permissions: Permissions }) {
           </div>
           <PermissionRequestButton pane={row.pane} state={row.state} label={row.label} permissions={permissions}
             onError={setError} />
-          {row.state !== "Restricted" && (
+          {row.state === "Denied" && (
             <button type="button" className="btn" onClick={() => void run(() => commands.openPrivacySettings(row.pane))}>
               {t("permissions.openSettings")}
             </button>
