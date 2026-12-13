@@ -5,6 +5,7 @@ import { RotateCcw, ShieldAlert } from "lucide-react";
 import { commands, type PermissionState, type PermissionStatus, type PrivacyPane } from "../bindings";
 import { formatIpcError } from "../utils/error";
 import { PermissionRequestButton } from "./PermissionRequestButton";
+import { usePermissionStatus } from "./usePermissionStatus";
 
 const POLL_MS = 2000;
 
@@ -29,46 +30,18 @@ export function missingPermissions(status: PermissionStatus): Array<{ pane: Priv
  */
 export function PermissionGuide({ onGranted }: { onGranted?: () => void }) {
   const { t } = useTranslation();
-  const [status, setStatus] = useState<PermissionStatus | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
-  const screenWasMissing = useRef(false);
+  const { status, restartReady } = usePermissionStatus(revision, POLL_MS);
   const wasMissing = useRef(false);
-  const granted = useRef(onGranted);
-  useEffect(() => {
-    granted.current = onGranted;
-  }, [onGranted]);
-  const [restartReady, setRestartReady] = useState(false);
+  const missing = status ? missingPermissions(status) : [];
 
   useEffect(() => {
-    let active = true;
-    const refresh = () => {
-      commands
-        .getPermissionStatus()
-        .then((next) => {
-          if (!active || !next) return;
-          if (next.screen_recording === "Denied") screenWasMissing.current = true;
-          else if (next.screen_recording === "Granted" && screenWasMissing.current) setRestartReady(true);
-          const missing = missingPermissions(next).length > 0;
-          if (!missing && wasMissing.current) granted.current?.();
-          wasMissing.current = missing;
-          setStatus(next);
-        })
-        // Without a readable status the guide stays hidden; start errors still explain the problem.
-        .catch(() => {});
-    };
-    refresh();
-    const timer = setInterval(refresh, POLL_MS);
-    window.addEventListener("focus", refresh);
-    return () => {
-      active = false;
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [revision]);
+    if (wasMissing.current && missing.length === 0) onGranted?.();
+    wasMissing.current = missing.length > 0;
+  }, [missing.length, onGranted]);
 
   if (!status) return null;
-  const missing = missingPermissions(status);
   if (missing.length === 0 && !restartReady) return null;
 
   const labels: Record<PrivacyPane, { label: string; why: string }> = {
@@ -99,7 +72,8 @@ export function PermissionGuide({ onGranted }: { onGranted?: () => void }) {
           <div className="min-w-48 flex-1">
             <strong className="font-semibold">{row.label}</strong>{" "}
             <span className="text-xs text-warn" role="status">{t(`permissions.state.${row.state}`)}</span>
-            <p className="hint">{row.why}</p>
+            <p className="hint">{row.pane === "SpeechRecognition" && row.state === "Restricted"
+              ? t("settings.stt.apple.restrictedHint") : row.why}</p>
           </div>
           <PermissionRequestButton pane={row.pane} state={row.state} label={row.label}
             onRequested={() => { setError(""); setRevision((value) => value + 1); }}
@@ -114,15 +88,21 @@ export function PermissionGuide({ onGranted }: { onGranted?: () => void }) {
       {status.screen_recording === "Denied" && (
         <p className="hint mt-3">{t("permissions.screenRecordingAdd")} {t("permissions.restartHint")}</p>
       )}
-      {restartReady && (
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <p className="min-w-48 flex-1 text-muted">{t("permissions.restartReady")}</p>
-          <button type="button" className="btn btn-primary" onClick={() => void run(() => commands.restartApp())}>
-            <RotateCcw size={15} aria-hidden="true" />{t("permissions.restart")}
-          </button>
-        </div>
-      )}
+      {restartReady && <RestartPrompt onError={setError} />}
       {error && <p className="mt-2 text-xs text-bad" role="alert">{error}</p>}
     </section>
+  );
+}
+
+export function RestartPrompt({ onError }: { onError: (message: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <p className="min-w-48 flex-1 text-muted">{t("permissions.restartReady")}</p>
+      <button type="button" className="btn btn-primary"
+        onClick={() => void commands.restartApp().catch((err: unknown) => onError(formatIpcError(err)))}>
+        <RotateCcw size={15} aria-hidden="true" />{t("permissions.restart")}
+      </button>
+    </div>
   );
 }

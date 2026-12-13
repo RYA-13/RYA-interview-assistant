@@ -90,6 +90,19 @@ describe("SpeechEngineCard", () => {
     expect(screen.queryByRole("button", { name: "Allow speech recognition" })).not.toBeInTheDocument();
   });
 
+  it("explains a system restriction without asking the user to grant access", async () => {
+    mockCommands({
+      getSttSettings: () => ({ engine: "AppleSpeech" }),
+      getAppleSpeechStatus: () => ({ ...READY, authorization: "Restricted" }),
+    });
+    render(<SpeechEngineCard />);
+
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent(/Screen Time|administrator/i);
+    expect(note).not.toHaveTextContent("System Settings");
+    expect(screen.queryByRole("button", { name: "Allow speech recognition" })).not.toBeInTheDocument();
+  });
+
   it("keeps the previous engine and reports the error when saving fails", async () => {
     mockCommands({
       getSttSettings: () => ({ engine: "ElevenLabs" }),

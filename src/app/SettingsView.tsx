@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -10,10 +10,12 @@ import { ANSWER_SIZE_KEY, ANSWER_SIZES, readAnswerSize } from "../overlay/useAns
 import { Segmented } from "../ui/Segmented";
 import { Switch } from "../ui/Switch";
 import { formatIpcError } from "../utils/error";
+import { RestartPrompt } from "./PermissionGuide";
 import { PermissionRequestButton } from "./PermissionRequestButton";
 import { SettingsTab } from "./SettingsTab";
 import { ShortcutsSection } from "./ShortcutsSection";
 import { SpeechEngineCard } from "./SpeechEngineCard";
+import { usePermissionStatus } from "./usePermissionStatus";
 
 // Risk-spike diagnostics ship only in development builds.
 const Diagnostics = import.meta.env.DEV ? lazy(() => import("./Diagnostics")) : null;
@@ -81,30 +83,10 @@ function OverlaySection({ overlay, onToggleVisible, onToggleProtection, onToggle
 
 function PermissionsSection({ revision, onChanged }: { revision: number; onChanged: () => void }) {
   const { t } = useTranslation();
-  const [status, setStatus] = useState<PermissionStatus | null>(null);
+  const { status, error: statusError, restartReady } = usePermissionStatus(revision);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    const refresh = () => {
-      commands
-        .getPermissionStatus()
-        .then((next) => {
-          if (active) setStatus(next);
-        })
-        .catch((err: unknown) => {
-          if (active) setError(formatIpcError(err));
-        });
-    };
-    refresh();
-    window.addEventListener("focus", refresh);
-    return () => {
-      active = false;
-      window.removeEventListener("focus", refresh);
-    };
-  }, [revision]);
-
-  if (!status) return <p className={error ? "text-xs text-bad" : "hint"}>{error || t("permissions.checking")}</p>;
+  if (!status) return <p className={statusError ? "text-xs text-bad" : "hint"}>{statusError || t("permissions.checking")}</p>;
 
   const rows: Array<[PrivacyPane, string, PermissionStatus["microphone"]]> = [
     ["ScreenRecording", t("permissions.screenRecording"), status.screen_recording],
@@ -120,10 +102,10 @@ function PermissionsSection({ revision, onChanged }: { revision: number; onChang
           <span className={`text-xs ${state === "Granted" ? "text-ok" : "text-warn"}`}>
             {t(`permissions.state.${state}`)}
           </span>
-          <PermissionRequestButton pane={pane} state={state} label={label}
+          <PermissionRequestButton key={state} pane={pane} state={state} label={label}
             onRequested={() => { setError(""); onChanged(); }}
             onError={(err) => setError(formatIpcError(err))} />
-          {(pane !== "SpeechRecognition" || state !== "NotDetermined") && (
+          {state !== "Restricted" && (pane !== "SpeechRecognition" || state !== "NotDetermined") && (
             <button type="button" className="btn btn-quiet" aria-label={`${t("permissions.openSettings")}: ${label}`}
               onClick={() => void commands.openPrivacySettings(pane).catch((err: unknown) => setError(formatIpcError(err)))}>
               {t("permissions.openSettings")}
@@ -134,7 +116,8 @@ function PermissionsSection({ revision, onChanged }: { revision: number; onChang
       {status.screen_recording === "Denied" && (
         <p className="hint mt-2">{t("permissions.screenRecordingAdd")} {t("permissions.restartHint")}</p>
       )}
-      {error && <p role="alert" className="text-xs text-bad">{error}</p>}
+      {restartReady && <RestartPrompt onError={setError} />}
+      {(error || statusError) && <p role="alert" className="text-xs text-bad">{error || statusError}</p>}
     </div>
   );
 }

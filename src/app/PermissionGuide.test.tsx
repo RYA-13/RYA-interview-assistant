@@ -104,4 +104,44 @@ describe("PermissionGuide", () => {
     expect(request).toHaveBeenCalledOnce();
     expect(await screen.findByRole("button", { name: "Restart RYA" })).toBeInTheDocument();
   });
+
+  it("directs the user to Settings when macOS leaves screen access off", async () => {
+    const openSettings = vi.fn(() => null);
+    mockCommands({
+      getPermissionStatus: () => ({ ...ALL_GRANTED, screen_recording: "Denied" }),
+      requestSystemAudioPermission: () => ({
+        supported: true, granted: false, display_count: 0, target_sample_rate_hz: 16000,
+        target_channels: 1, backend: "ScreenCaptureKit", detail: "",
+      }),
+      openPrivacySettings: openSettings,
+    });
+    const user = userEvent.setup();
+    render(<PermissionGuide />);
+    const request = await screen.findByRole("button", { name: /Request access/ });
+    await user.click(request);
+
+    await waitFor(() => expect(request).not.toBeInTheDocument());
+    const guide = screen.getByTestId("permission-guide");
+    expect(guide).toHaveTextContent("Not allowed");
+    expect(guide).toHaveTextContent("click +");
+    expect(screen.queryByRole("button", { name: "Restart RYA" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open System Settings" }));
+    expect(openSettings).toHaveBeenCalledWith({ pane: "ScreenRecording" });
+  });
+
+  it("withdraws the restart offer if screen access is revoked", async () => {
+    const denied = { ...ALL_GRANTED, screen_recording: "Denied" } as const;
+    let status: PermissionStatus = denied;
+    mockCommands({ getPermissionStatus: () => status });
+    render(<PermissionGuide />);
+    await screen.findByText("Not allowed");
+    status = ALL_GRANTED;
+    window.dispatchEvent(new Event("focus"));
+    const restart = await screen.findByRole("button", { name: "Restart RYA" });
+
+    status = denied;
+    window.dispatchEvent(new Event("focus"));
+    await screen.findByText("Not allowed");
+    expect(restart).not.toBeInTheDocument();
+  });
 });

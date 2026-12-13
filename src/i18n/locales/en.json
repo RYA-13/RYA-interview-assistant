@@ -254,7 +254,8 @@
         "onDevice": "On this Mac, audio is not sent to Apple",
         "online": "Uses Apple servers for this language",
         "allow": "Allow speech recognition",
-        "deniedHint": "Speech recognition is blocked. Enable RYA in System Settings > Privacy & Security > Speech Recognition, then reopen this tab.",
+        "deniedHint": "Enable RYA in System Settings > Privacy & Security > Speech Recognition, then return to RYA.",
+        "restrictedHint": "This Mac restricts speech recognition. Check Screen Time restrictions or contact your administrator.",
         "authorization": {
           "NotDetermined": "Not asked yet",
           "Denied": "Denied",
@@ -443,7 +444,7 @@
     },
     "request": "Request access",
     "openSettings": "Open System Settings",
-    "screenRecordingAdd": "If RYA is missing from the list, click + in System Settings and select RYA Interview Assistant.app.",
+    "screenRecordingAdd": "If no prompt appears, open System Settings. If RYA is missing from the list, click + and select RYA Interview Assistant.app.",
     "restartHint": "After turning on Screen Recording, quit and reopen RYA. macOS only applies this permission to a freshly launched app.",
     "restartReady": "The permission is on. Restart RYA so Screen Recording takes effect.",
     "restart": "Restart RYA",

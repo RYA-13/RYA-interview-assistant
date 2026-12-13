@@ -124,10 +124,11 @@ export function SpeechEngineCard({ onChanged, permissionRevision = 0 }: {
                   {t("settings.stt.apple.allow")}
                 </button>
               )}
-              {(status.authorization === "Denied" || status.authorization === "Restricted") && (
-                <p role="note" className="text-xs text-warn">
-                  {t("settings.stt.apple.deniedHint")}
-                </p>
+              {status.authorization === "Denied" && (
+                <p role="note" className="text-xs text-warn">{t("settings.stt.apple.deniedHint")}</p>
+              )}
+              {status.authorization === "Restricted" && (
+                <p role="note" className="text-xs text-warn">{t("settings.stt.apple.restrictedHint")}</p>
               )}
             </>
           )}

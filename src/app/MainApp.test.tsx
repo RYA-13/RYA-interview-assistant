@@ -161,6 +161,61 @@ describe("MainApp", () => {
     await waitFor(() => expect(within(card).queryByRole("button", { name: "Izinkan pengenalan suara" })).not.toBeInTheDocument());
   });
 
+  it("opens the speech privacy pane after a refusal and keeps ElevenLabs usable", async () => {
+    const openSettings = vi.fn(() => null);
+    const requestSpeech = vi.fn(() => "Denied" as const);
+    mockCommands({
+      getPermissionStatus: () => ({
+        screen_recording: "Granted", microphone: "Granted", speech_recognition: "Denied", speech_required: false,
+      }),
+      openPrivacySettings: openSettings,
+      requestAppleSpeechPermission: requestSpeech,
+    });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await screen.findByRole("heading", { name: "Siap. Mulai kapan saja." });
+    await user.click(screen.getByRole("button", { name: "Mulai sesi" }));
+    const check = await screen.findByRole("dialog", { name: "Cek audio" });
+    expect(within(check).queryByText("Pengenalan ucapan")).not.toBeInTheDocument();
+    await user.click(within(check).getByRole("button", { name: "Tutup" }));
+    await nav(user, "Pengaturan");
+    await user.click(await screen.findByRole("button", { name: "Buka Pengaturan Sistem: Pengenalan ucapan" }));
+    expect(openSettings).toHaveBeenCalledWith({ pane: "SpeechRecognition" });
+    expect(requestSpeech).not.toHaveBeenCalled();
+  });
+
+  it("hides the speech settings link if macOS restricts access", async () => {
+    mockCommands({
+      getPermissionStatus: () => ({
+        screen_recording: "Granted", microphone: "Granted", speech_recognition: "Restricted", speech_required: true,
+      }),
+      getSttSettings: () => ({ engine: "AppleSpeech" }),
+      getAppleSpeechStatus: () => ({ authorization: "Restricted", available: false, on_device: false, locale: "id_ID" }),
+    });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await nav(user, "Pengaturan");
+    await screen.findByText("Diblokir oleh sistem");
+    expect(screen.queryByRole("button", { name: /: Pengenalan ucapan/ })).not.toBeInTheDocument();
+  });
+
+  it("offers a restart in Settings when screen access changes on return from macOS", async () => {
+    let status: PermissionStatus = {
+      screen_recording: "Denied", microphone: "Granted", speech_recognition: "Granted", speech_required: false,
+    };
+    const restart = vi.fn(() => null);
+    mockCommands({ getPermissionStatus: () => status, restartApp: restart });
+    const user = userEvent.setup();
+    render(<MainApp />);
+    await nav(user, "Pengaturan");
+    await screen.findByRole("button", { name: /Minta izin: Perekaman layar/ });
+
+    status = { ...status, screen_recording: "Granted" };
+    window.dispatchEvent(new Event("focus"));
+    await user.click(await screen.findByRole("button", { name: "Mulai ulang RYA" }));
+    expect(restart).toHaveBeenCalledOnce();
+  });
+
   it("prepares, checks audio, starts one session, shows only its status, and ends it after confirming", async () => {
     let sessionStatus = createIdleSession();
     const sessions: SessionSummary_Serialize[] = [];

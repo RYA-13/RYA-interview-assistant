@@ -12,21 +12,34 @@ export function PermissionRequestButton({ pane, state, label, onRequested, onErr
 }) {
   const { t } = useTranslation();
   const [pending, setPending] = useState(false);
-  const request = pane === "ScreenRecording" && state === "Denied"
-    ? commands.requestSystemAudioPermission
-    : pane === "SpeechRecognition" && state === "NotDetermined"
-      ? commands.requestAppleSpeechPermission
-      : null;
+  const [screenRequested, setScreenRequested] = useState(false);
+  const requestScreen = pane === "ScreenRecording" && state === "Denied" && !screenRequested;
+  const requestSpeech = pane === "SpeechRecognition" && state === "NotDetermined";
 
-  if (!request) return null;
+  if (!requestScreen && !requestSpeech) return null;
+
+  async function request() {
+    setPending(true);
+    try {
+      if (requestScreen) {
+        // macOS may silently decline a second request. The user can still enable access in Settings.
+        await commands.requestSystemAudioPermission();
+        setScreenRequested(true);
+      } else {
+        await commands.requestAppleSpeechPermission();
+      }
+      onRequested();
+    } catch (error) {
+      onError(error);
+    } finally {
+      setPending(false);
+    }
+  }
 
   return (
     <button type="button" className="btn" disabled={pending}
       aria-label={`${t("permissions.request")}: ${label}`}
-      onClick={() => {
-        setPending(true);
-        void request().then(onRequested, onError).finally(() => setPending(false));
-      }}>
+      onClick={() => void request()}>
       {t("permissions.request")}
     </button>
   );
